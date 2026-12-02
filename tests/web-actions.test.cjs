@@ -73,6 +73,8 @@ test('starting a route supports cancel, escape, failed-request retry, and duplic
   const { useStartRoute } = load('hooks/useStartRoute.ts', {
     react: { useRef: value => ({ current: value }), useState: value => [value, () => {}] },
     '@/utils/alert': alerts,
+    // This route has no date, so it is never a missed one; missed routes have their own test file.
+    '@/utils/shuttleRoute.utils': { isRouteMissed: () => false },
     '@/store/route.store': { useRouteStore: selector => selector({ startRoute: async () => {
       requests++;
       if (fail) throw new Error('offline');

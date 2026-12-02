@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import React, { useState } from "react";
 import {
   View,
@@ -14,23 +19,18 @@ import { useAuthStore } from "@/store/auth.store";
 import SyncnoxMark from "@/components/SyncnoxMark";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#30D158';
 
 // ─── Logo Mark ────────────────────────────────────────────────────────────────
 function LogoMark() {
   return (
     <View
       style={{
-        width: 84,
-        height: 84,
-        borderRadius: 26,
-        borderWidth: 1,
         alignItems: "center",
         justifyContent: "center",
-        marginBottom: 24,
+        marginBottom: 28,
       }}
     >
-      <SyncnoxMark size={64} />
+      <SyncnoxMark size={72} />
     </View>
   );
 }
@@ -104,19 +104,14 @@ function UnderlineKeyInput({
                 return (
                   <View
                     key={index}
-                    className={`w-[18px] h-8 items-center justify-center border-b-2 ${
-                      isCurrent
-                        ? "border-brand-green"
-                        : isFilled
-                        ? "border-white"
-                        : "border-white/25"
-                    }`}
+                    className="w-[22px] h-11 items-center justify-center border-b-2"
+                    style={{ borderBottomColor: isCurrent || isFilled ? C.text : C.muted }}
                   >
-                    <Text className="text-white text-base font-bold">
+                    <Text className="text-[22px] font-semibold" style={{ color: C.text, fontVariant: ["tabular-nums"] }}>
                       {char || ""}
                     </Text>
                     {isCurrent && (
-                      <View className="absolute h-4 w-[2px] bg-brand-green rounded-full" />
+                      <View className="absolute h-5 w-[2px] rounded-full" style={{ backgroundColor: C.text }} />
                     )}
                   </View>
                 );
@@ -126,14 +121,12 @@ function UnderlineKeyInput({
         ))}
       </View>
 
-      <Text pointerEvents="none" className="text-text-secondary text-xs mt-3 font-normal text-center">
-        Enter your key here
-      </Text>
     </View>
   );
 }
 
 export default function LoginScreen() {
+  useScheme();
   const { login, setCode, code } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -146,21 +139,20 @@ export default function LoginScreen() {
     setLoading(true);
     setError('');
     try {
-      await new Promise((r) => setTimeout(r, 800));
       const res = await login();
       if (!res.success) {
-        setError(res.error || 'Invalid key. Contact your dispatcher.');
+        setError(res.error || 'That key was not accepted. Check it, or ask your dispatcher for a new one.');
       }
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError('Could not reach Syncnox. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <StatusBar barStyle="light-content" />
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <ScrollView
@@ -171,19 +163,24 @@ export default function LoginScreen() {
             {/* ── Main content (Centered Vertically and Horizontally) ── */}
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', width: '100%', paddingVertical: 20 }}>
               {/* Logo + headline (Center Aligned) */}
-              <View style={{ alignItems: 'center', marginBottom: 32, width: '100%' }}>
+              <View style={{ alignItems: 'center', marginBottom: 28, width: '100%', maxWidth: 400 }}>
                 <LogoMark />
                 <Text
+                  accessibilityRole="header"
                   style={{
-                    fontSize: 32,
+                    fontSize: 28,
+                    lineHeight: 34,
                     fontWeight: '700',
-                    color: '#ffffff',
-                    letterSpacing: -0.5,
+                    color: C.text,
+                    letterSpacing: 0.36,
                     textAlign: 'center',
-                    marginBottom: 8,
+                    marginBottom: 10,
                   }}
                 >
-                  Syncnox Driver
+                  Enter your activation key
+                </Text>
+                <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.label, textAlign: 'center' }}>
+                  12 characters, from your dispatcher. You only do this once on this phone.
                 </Text>
               </View>
 
@@ -194,7 +191,7 @@ export default function LoginScreen() {
 
                 {/* Error */}
                 {!!error && (
-                  <Text style={{ fontSize: 13, color: '#FF453A', marginBottom: 12, textAlign: 'center' }}>
+                  <Text style={{ fontSize: 15, color: C.red, marginBottom: 12, textAlign: 'center' }}>
                     {error}
                   </Text>
                 )}
@@ -202,30 +199,29 @@ export default function LoginScreen() {
                 {/* Activate button */}
                 <TouchableOpacity
                   onPress={handleActivate}
-                  disabled={loading}
+                  disabled={loading || !code.trim()}
                   activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: loading || !code.trim() }}
                   style={{
-                    height: 56,
+                    height: 50,
                     borderRadius: 14,
-                    backgroundColor: loading ? '#3A3A3C' : G,
+                    marginTop: 12,
+                    backgroundColor: loading || !code.trim() ? C.fill : C.text,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    shadowColor: loading ? 'transparent' : G,
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.4,
-                    shadowRadius: 12,
-                    elevation: loading ? 0 : 8,
                   }}
                 >
                   <Text
                     style={{
                       fontSize: 17,
-                      fontWeight: '700',
-                      color: loading ? '#8E8E93' : '#000',
-                      letterSpacing: -0.2,
+                      lineHeight: 22,
+                      fontWeight: '600',
+                      color: loading || !code.trim() ? C.muted : C.onPrimary,
+                      letterSpacing: -0.41,
                     }}
                   >
-                    {loading ? 'Activating…' : 'Activate Device'}
+                    {loading ? 'Checking the key…' : 'Activate this phone'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -233,12 +229,10 @@ export default function LoginScreen() {
 
             {/* ── Footer (Centered) ── */}
             <View style={{ paddingBottom: 16, width: '100%', gap: 16, alignItems: 'center' }}>
-              <View style={{ width: '100%', height: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 13, color: '#8E8E93' }}>Need a key?</Text>
-                <TouchableOpacity activeOpacity={0.7}>
-                  <Text style={{ fontSize: 13, color: G, fontWeight: '600' }}>Contact Dispatcher →</Text>
-                </TouchableOpacity>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 13, lineHeight: 18, color: C.label, textAlign: 'center' }}>
+                  No key? Ask your dispatcher to send you one.
+                </Text>
               </View>
             </View>
           </ScrollView>

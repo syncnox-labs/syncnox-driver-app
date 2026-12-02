@@ -208,9 +208,10 @@ test('web does not call native notification APIs', async () => {
 });
 
 function routeStore(get) {
-  const auth = { activationCode: 'driver-seven', driverId: 7, setJobTemplate() {} };
+  const auth = { activationCode: 'driver-seven', driverId: 7, setJobTemplate() {}, signedOut: 0, async logout() { auth.signedOut++; } };
   const { useRouteStore } = load('store/route.store.ts', {
     '@/store/auth.store': { useAuthStore: { getState: () => auth } },
+    '@/utils/alert': { Alert: { alert() {} } },
     '@/config/apiClient': { apiClient: { get, post: async () => ({ data: {} }) } },
     '@/utils/shuttleRoute.utils': { isStopFinished: () => false },
   });
@@ -349,4 +350,18 @@ test('foregrounding refreshes routes; unmounting removes all listeners', async (
   assert.equal(hook.calls.refresh, before + 1);
   hook.cleanup();
   assert.deepEqual(Object.keys(hook.events), []);
+});
+
+test('a key the server no longer knows signs the phone out; a plain failure does not', async () => {
+  const rejected = routeStore(async () => { throw { response: { status: 404, data: { detail: 'Invalid activation code or driver not found' } } }; });
+  await rejected.store.getState().fetchMyRoutes();
+  assert.equal(rejected.auth.signedOut, 1);
+
+  const offline = routeStore(async () => { throw new Error('Network Error'); });
+  await offline.store.getState().fetchMyRoutes();
+  assert.equal(offline.auth.signedOut, 0);
+
+  const otherMissing = routeStore(async () => { throw { response: { status: 404, data: { detail: 'Not Found' } } }; });
+  await otherMissing.store.getState().fetchMyRoutes();
+  assert.equal(otherMissing.auth.signedOut, 0);
 });

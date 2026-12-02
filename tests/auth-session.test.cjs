@@ -160,7 +160,10 @@ function availableScreens(auth) {
     '@/hooks/useRouteReminders': { useRouteReminders() {} },
     '@/components/ui/AlertHost': { __esModule: true, default: Component },
     'react-native': { View: Component, StatusBar: Component, LogBox: { ignoreAllLogs() {} } },
-    'react-native-paper': { ActivityIndicator: Component, PaperProvider: Component, MD3DarkTheme: { colors: {} } },
+    'react-native-paper': { ActivityIndicator: Component, PaperProvider: Component, MD3DarkTheme: { colors: {} }, MD3LightTheme: { colors: {} } },
+    // The look (light or dark) plays no part in which screens are reachable.
+    '@/constants/theme': { C: {} },
+    '@/hooks/useScheme': { useScheme: () => 'dark' },
   });
   const names = [];
   function visit(element) {

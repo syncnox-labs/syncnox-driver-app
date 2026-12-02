@@ -8,7 +8,18 @@
   right: 4px;
 }
 
-/* Keep attribution visible above the stop cards on narrow screens. */
-.syncnox-route-map .leaflet-bottom.leaflet-right {
-  bottom: 50%;
+/* The map credit sits under the zoom buttons, small and quiet. */
+.syncnox-route-map .leaflet-control-attribution {
+  margin: 6px 10px 0 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.syncnox-route-map .leaflet-control-zoom {
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
 }

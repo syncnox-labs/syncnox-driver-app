@@ -1,35 +1,38 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
-import { G } from '@/constants/theme';
+import { C } from '@/constants/theme';
 
-export function NavigationIcon({ color = G, size = 14 }: { color?: string; size?: number }) {
-  return <Ionicons name="navigate" size={size} color={color} accessible={false} />;
+export function NavigationIcon({ color, size = 14 }: { color?: string; size?: number }) {
+  return <Ionicons name="navigate" size={size} color={color ?? C.text} accessible={false} />;
 }
 
 interface Props {
   onPress: () => void;
   label?: string;
   style?: StyleProp<ViewStyle>;
+  /** primary: the one main action on the screen (white on dark, black on light). secondary: a quiet gray button. */
+  variant?: 'primary' | 'secondary';
 }
 
-/** Matches the Continue Route button; all navigation actions share this arrow. */
-export default function NavigateButton({ onPress, label = 'Navigate', style }: Props) {
+/** Every "take me there" action shares this button and arrow. */
+export default function NavigateButton({ onPress, label = 'Navigate', style, variant = 'secondary' }: Props) {
+  const primary = variant === 'primary';
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={label}
-      style={[styles.button, style]}>
-      <NavigationIcon />
-      <Text style={styles.label}>{label}</Text>
+      style={[styles.button, { backgroundColor: primary ? C.text : C.fill }, style]}>
+      <NavigationIcon color={primary ? C.onPrimary : C.text} size={15} />
+      <Text style={[styles.label, { color: primary ? C.onPrimary : C.text }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 44,
-    borderRadius: 12,
-    backgroundColor: 'rgba(48,209,88,0.1)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(48,209,88,0.25)',
+    minHeight: 50,
+    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -37,5 +40,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: G, flexShrink: 1, textAlign: 'center' },
+  label: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.41, flexShrink: 1, textAlign: 'center' },
 });

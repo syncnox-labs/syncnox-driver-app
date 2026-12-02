@@ -1,3 +1,7 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { C } from '@/constants/theme';
 import React, { useRef, useEffect, useCallback } from 'react';
 import {
   View,
@@ -130,7 +134,7 @@ export default function CodeInput({ value, onChange, autoFocus = false }: CodeIn
                     style={{ width: cellWidth, alignItems: 'center', justifyContent: 'center' }}
                   >
                     <Text
-                      style={{ fontSize, fontWeight: '700', color: isFilled ? '#E5ECE9' : 'rgba(229,236,233,0.25)' }}
+                      style={{ fontSize, fontWeight: '700', color: isFilled ? C.text : C.label }}
                     >
                       {isFilled ? char : '_'}
                     </Text>
@@ -142,7 +146,7 @@ export default function CodeInput({ value, onChange, autoFocus = false }: CodeIn
                           alignSelf: 'center',
                           width: 2,
                           height: fontSize * 0.8,
-                          backgroundColor: '#5EC299',
+                          backgroundColor: C.green,
                           borderRadius: 1,
                           opacity: blinkAnim,
                         }}

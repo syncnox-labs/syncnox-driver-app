@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import { openNavigation } from '@/utils/navigation';
 import { Alert } from '@/utils/alert';
 import React, { useMemo, useState } from 'react';
@@ -33,23 +38,23 @@ import {
 
 const STATUS_CONFIG = {
   completed: {
-    color: '#30D158',
-    bg: 'rgba(48,209,88,0.1)',
-    border: 'rgba(48,209,88,0.25)',
+    color: C.green,
+    bg: C.greenTint,
+    border: C.greenTint,
     label: 'Completed',
     icon: 'checkmark-circle' as const,
   },
   failed: {
-    color: '#FF453A',
-    bg: 'rgba(255,69,58,0.1)',
-    border: 'rgba(255,69,58,0.25)',
+    color: C.red,
+    bg: C.redTint,
+    border: C.redTint,
     label: 'Failed',
     icon: 'close-circle' as const,
   },
   pending: {
-    color: '#FF9F0A',
-    bg: 'rgba(255,159,10,0.1)',
-    border: 'rgba(255,159,10,0.25)',
+    color: C.amber,
+    bg: C.amberTint,
+    border: C.amberTint,
     label: 'Pending',
     icon: 'time' as const,
   },
@@ -63,8 +68,8 @@ function SectionLabel({ title }: { title: string }) {
   return (
     <Text
       style={{
-        color: 'rgba(229,236,233,0.35)',
-        fontSize: 10,
+        color: C.label,
+        fontSize: 12,
         fontWeight: '700',
         letterSpacing: 1.5,
         marginBottom: 10,
@@ -102,7 +107,7 @@ function InfoRow({
         alignItems: 'center',
         paddingVertical: 14,
         borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: 'rgba(255,255,255,0.04)',
+        borderBottomColor: C.fill,
       }}
     >
       <View
@@ -110,24 +115,24 @@ function InfoRow({
           width: 32,
           height: 32,
           borderRadius: 8,
-          backgroundColor: 'rgba(48,209,88,0.06)',
+          backgroundColor: C.greenTint,
           alignItems: 'center',
           justifyContent: 'center',
           marginRight: 12,
         }}
       >
-        <Ionicons name={icon} size={15} color="rgba(48,209,88,0.5)" />
+        <Ionicons name={icon} size={15} color={C.green} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: '#8E8E93', fontSize: 10, fontWeight: '600', letterSpacing: 0.5, marginBottom: 2 }}>
+        <Text style={{ color: C.label, fontSize: 12, fontWeight: '600', letterSpacing: 0.5, marginBottom: 2 }}>
           {label}
         </Text>
-        <Text style={{ color: valueColor || '#FFFFFF', fontSize: 14, fontWeight: '500', lineHeight: 20 }}>
+        <Text style={{ color: valueColor || C.text, fontSize: 14, fontWeight: '500', lineHeight: 20 }}>
           {value}
         </Text>
       </View>
       {onPress && (
-        <Ionicons name="chevron-forward" size={14} color="rgba(48,209,88,0.4)" />
+        <Ionicons name="chevron-forward" size={14} color={C.greenTint} />
       )}
     </View>
   );
@@ -147,6 +152,7 @@ function InfoRow({
 // ─────────────────────────────────────────────────────────────── //
 
 export default function StopDetailScreen() {
+  useScheme();
   const { stopId, routeId, groupStopIds } = useLocalSearchParams<{
     stopId: string;
     routeId?: string;
@@ -167,19 +173,19 @@ export default function StopDetailScreen() {
   if (!stop) {
     return (
       <GradientBackground isBlack>
-        <StatusBar barStyle="light-content" />
+        <StatusBar barStyle={C.statusBar} />
         <SafeAreaView style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: 'rgba(48,209,88,0.08)', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-            <Ionicons name="alert-circle-outline" size={24} color="#30D158" />
+          <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: C.greenTint, alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+            <Ionicons name="alert-circle-outline" size={24} color={C.green} />
           </View>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginBottom: 4 }}>Stop Not Found</Text>
-          <Text style={{ color: '#8E8E93', fontSize: 13 }}>This stop may have been removed.</Text>
+          <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', marginBottom: 4 }}>Stop Not Found</Text>
+          <Text style={{ color: C.label, fontSize: 15 }}>This stop may have been removed.</Text>
           <TouchableOpacity
             onPress={() => router.back()}
-            style={{ marginTop: 20, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, backgroundColor: 'rgba(48,209,88,0.1)' }}
+            style={{ marginTop: 20, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10, backgroundColor: C.greenTint }}
             activeOpacity={0.7}
           >
-            <Text style={{ color: '#30D158', fontSize: 13, fontWeight: '600' }}>Go Back</Text>
+            <Text style={{ color: C.green, fontSize: 15, fontWeight: '600' }}>Go Back</Text>
           </TouchableOpacity>
         </SafeAreaView>
       </GradientBackground>
@@ -265,7 +271,7 @@ export default function StopDetailScreen() {
 
   return (
     <GradientBackground isBlack>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
 
         {/* ─── Header ─── */}
@@ -275,8 +281,8 @@ export default function StopDetailScreen() {
             alignItems: 'center',
             paddingHorizontal: 16,
             paddingVertical: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: 'rgba(255,255,255,0.04)',
+            borderBottomWidth: 0.5,
+            borderBottomColor: C.fill,
           }}
         >
           <TouchableOpacity
@@ -285,17 +291,17 @@ export default function StopDetailScreen() {
               width: 36,
               height: 36,
               borderRadius: 12,
-              backgroundColor: 'rgba(255,255,255,0.05)',
+              backgroundColor: C.fill,
               alignItems: 'center',
               justifyContent: 'center',
               marginRight: 12,
             }}
             activeOpacity={0.7}
           >
-            <Ionicons name="arrow-back" size={18} color="#30D158" />
+            <Ionicons name="arrow-back" size={18} color={C.green} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>Stop Details</Text>
+            <Text style={{ color: C.text, fontSize: 17, fontWeight: '700' }}>Stop Details</Text>
           </View>
           {/* Status badge in header */}
           <View
@@ -307,12 +313,12 @@ export default function StopDetailScreen() {
               paddingHorizontal: 10,
               paddingVertical: 5,
               borderRadius: 8,
-              borderWidth: 1,
+              borderWidth: 0.5,
               borderColor: config.border,
             }}
           >
             <Ionicons name={config.icon} size={12} color={config.color} />
-            <Text style={{ color: config.color, fontSize: 11, fontWeight: '700' }}>{config.label}</Text>
+            <Text style={{ color: config.color, fontSize: 13, fontWeight: '700' }}>{config.label}</Text>
           </View>
         </View>
 
@@ -322,11 +328,11 @@ export default function StopDetailScreen() {
           <View style={{ marginHorizontal: 16, marginTop: 16 }}>
             <View
               style={{
-                backgroundColor: '#1C1C1E',
+                backgroundColor: C.card,
                 borderRadius: 16,
                 overflow: 'hidden',
-                borderWidth: 1,
-                borderColor: 'rgba(48,209,88,0.1)',
+                borderWidth: 0.5,
+                borderColor: C.sep,
               }}
             >
               {/* Accent bar */}
@@ -373,7 +379,7 @@ export default function StopDetailScreen() {
                       justifyContent: 'space-between',
                     }}
                   >
-                    <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>
+                    <Text style={{ color: C.text, fontSize: 18, fontWeight: '700' }}>
                       {getJobTypeLabel(jobType)}
                     </Text>
 
@@ -381,13 +387,13 @@ export default function StopDetailScreen() {
                     {stop.sequence_order && (
                       <View
                         style={{
-                          backgroundColor: 'rgba(255,255,255,0.06)',
+                          backgroundColor: C.fill,
                           paddingHorizontal: 8,
                           paddingVertical: 3,
                           borderRadius: 6,
                         }}
                       >
-                        <Text style={{ color: '#8E8E93', fontSize: 11, fontWeight: '700' }}>
+                        <Text style={{ color: C.label, fontSize: 13, fontWeight: '700' }}>
                           Stop #{stop.sequence_order}
                         </Text>
                       </View>
@@ -397,10 +403,10 @@ export default function StopDetailScreen() {
                   {/* Scheduled time */}
                   {stop.planned_arrival_time && (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                      <Ionicons name="time-outline" size={13} color="#8E8E93" />
-                      <Text style={{ color: '#8E8E93', fontSize: 13 }}>
+                      <Ionicons name="time-outline" size={13} color={C.label} />
+                      <Text style={{ color: C.label, fontSize: 15 }}>
                         Scheduled at{' '}
-                        <Text style={{ color: '#30D158', fontWeight: '700' }}>
+                        <Text style={{ color: C.green, fontWeight: '700' }}>
                           {formatTime(stop.planned_arrival_time)}
                         </Text>
                       </Text>
@@ -429,19 +435,19 @@ export default function StopDetailScreen() {
                   gap: 7,
                   paddingVertical: 14,
                   borderRadius: 14,
-                  backgroundColor: 'rgba(48,209,88,0.1)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(48,209,88,0.2)',
+                  backgroundColor: C.greenTint,
+                  borderWidth: 0.5,
+                  borderColor: C.sep,
                   opacity: isSubmitting ? 0.5 : 1,
                 }}
                 activeOpacity={0.7}
               >
                 {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#30D158" />
+                  <ActivityIndicator size="small" color={C.green} />
                 ) : (
                   <>
-                    <Ionicons name="checkmark-circle" size={17} color="#30D158" />
-                    <Text style={{ color: '#30D158', fontSize: 14, fontWeight: '700' }}>Complete</Text>
+                    <Ionicons name="checkmark-circle" size={17} color={C.green} />
+                    <Text style={{ color: C.green, fontSize: 14, fontWeight: '700' }}>Complete</Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -461,14 +467,14 @@ export default function StopDetailScreen() {
                 gap: 7,
                 paddingVertical: 13,
                 borderRadius: 14,
-                backgroundColor: 'rgba(59,130,246,0.1)',
-                borderWidth: 1,
-                borderColor: 'rgba(59,130,246,0.2)',
+                backgroundColor: C.blueTint,
+                borderWidth: 0.5,
+                borderColor: C.blueTint,
               }}
               activeOpacity={0.7}
             >
-              <Ionicons name="call" size={16} color="#60A5FA" />
-              <Text style={{ color: '#60A5FA', fontSize: 14, fontWeight: '600' }}>
+              <Ionicons name="call" size={16} color={C.blue} />
+              <Text style={{ color: C.blue, fontSize: 14, fontWeight: '600' }}>
                 Call {customerName || 'Customer'}
               </Text>
             </TouchableOpacity>
@@ -480,11 +486,11 @@ export default function StopDetailScreen() {
               <SectionLabel title="CUSTOMER INFORMATION" />
               <View
                 style={{
-                  backgroundColor: '#1C1C1E',
+                  backgroundColor: C.card,
                   borderRadius: 16,
                   paddingHorizontal: 14,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.08)',
+                  borderWidth: 0.5,
+                  borderColor: C.fill,
                 }}
               >
                 {customerName && (
@@ -500,7 +506,7 @@ export default function StopDetailScreen() {
                     icon="call"
                     label="PHONE"
                     value={job.phone_number}
-                    valueColor="#60A5FA"
+                    valueColor={C.blue}
                     onPress={handleCall}
                     isLast={!job?.business_name}
                   />
@@ -525,12 +531,12 @@ export default function StopDetailScreen() {
                 onPress={handleNavigate}
                 activeOpacity={0.7}
                 style={{
-                  backgroundColor: '#1C1C1E',
+                  backgroundColor: C.card,
                   borderRadius: 16,
                   paddingHorizontal: 14,
                   paddingVertical: 14,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.08)',
+                  borderWidth: 0.5,
+                  borderColor: C.fill,
                   flexDirection: 'row',
                   alignItems: 'center',
                 }}
@@ -540,18 +546,18 @@ export default function StopDetailScreen() {
                     width: 32,
                     height: 32,
                     borderRadius: 8,
-                    backgroundColor: 'rgba(48,209,88,0.06)',
+                    backgroundColor: C.greenTint,
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginRight: 12,
                   }}
                 >
-                  <Ionicons name="location" size={15} color="rgba(48,209,88,0.5)" />
+                  <Ionicons name="location" size={15} color={C.green} />
                 </View>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, lineHeight: 20, flex: 1 }}>
+                <Text style={{ color: C.text, fontSize: 14, lineHeight: 20, flex: 1 }}>
                   {address}
                 </Text>
-                <NavigationIcon color="#30D158" />
+                <NavigationIcon color={C.green} />
               </TouchableOpacity>
             </View>
           )}
@@ -562,11 +568,11 @@ export default function StopDetailScreen() {
               <SectionLabel title="SCHEDULE" />
               <View
                 style={{
-                  backgroundColor: '#1C1C1E',
+                  backgroundColor: C.card,
                   borderRadius: 16,
                   paddingHorizontal: 14,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.08)',
+                  borderWidth: 0.5,
+                  borderColor: C.fill,
                 }}
               >
                 {job?.time_window_start && (
@@ -590,7 +596,7 @@ export default function StopDetailScreen() {
                     icon="enter-outline"
                     label="ARRIVED AT"
                     value={formatTime(stop.actual_arrival_time)}
-                    valueColor="#30D158"
+                    valueColor={C.green}
                     isLast={!stop.actual_departure_time && !job?.completed_at}
                   />
                 )}
@@ -599,7 +605,7 @@ export default function StopDetailScreen() {
                     icon={job?.status === 'failed' ? "close-circle-outline" : "checkmark-circle-outline"}
                     label={job?.status === 'failed' ? "FAILED AT" : "COMPLETED AT"}
                     value={formatTime(job?.completed_at || stop.actual_departure_time)}
-                    valueColor={job?.status === 'failed' ? "#FF453A" : "#30D158"}
+                    valueColor={job?.status === 'failed' ? C.red : C.green}
                     isLast
                   />
                 )}
@@ -613,11 +619,11 @@ export default function StopDetailScreen() {
               <SectionLabel title="NOTES" />
               <View
                 style={{
-                  backgroundColor: '#1C1C1E',
+                  backgroundColor: C.card,
                   borderRadius: 16,
                   padding: 14,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.08)',
+                  borderWidth: 0.5,
+                  borderColor: C.fill,
                   flexDirection: 'row',
                   alignItems: 'flex-start',
                 }}
@@ -627,15 +633,15 @@ export default function StopDetailScreen() {
                     width: 32,
                     height: 32,
                     borderRadius: 8,
-                    backgroundColor: 'rgba(48,209,88,0.06)',
+                    backgroundColor: C.greenTint,
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginRight: 12,
                   }}
                 >
-                  <Ionicons name="document-text" size={15} color="rgba(48,209,88,0.5)" />
+                  <Ionicons name="document-text" size={15} color={C.green} />
                 </View>
-                <Text style={{ color: 'rgba(229,236,233,0.7)', fontSize: 14, lineHeight: 21, flex: 1 }}>
+                <Text style={{ color: C.label, fontSize: 14, lineHeight: 21, flex: 1 }}>
                   {job.additional_notes}
                 </Text>
               </View>
@@ -656,15 +662,15 @@ export default function StopDetailScreen() {
                 gap: 6,
                 paddingVertical: 14,
                 borderRadius: 14,
-                borderWidth: 1,
-                borderColor: 'rgba(255,159,10,0.25)',
-                backgroundColor: 'rgba(255,159,10,0.06)',
+                borderWidth: 0.5,
+                borderColor: C.amberTint,
+                backgroundColor: C.amberTint,
                 opacity: isSubmitting ? 0.4 : 1,
               }}
               activeOpacity={0.7}
             >
-              <Ionicons name="arrow-undo-outline" size={16} color="#FF9F0A" />
-              <Text style={{ color: '#FF9F0A', fontSize: 13, fontWeight: '600' }}>Undo — set back to pending</Text>
+              <Ionicons name="arrow-undo-outline" size={16} color={C.amber} />
+              <Text style={{ color: C.amber, fontSize: 15, fontWeight: '600' }}>Undo — set back to pending</Text>
             </TouchableOpacity>
           )}
 
@@ -682,15 +688,15 @@ export default function StopDetailScreen() {
                 gap: 6,
                 paddingVertical: 14,
                 borderRadius: 14,
-                borderWidth: 1,
-                borderColor: 'rgba(255,69,58,0.2)',
-                backgroundColor: 'rgba(255,69,58,0.05)',
+                borderWidth: 0.5,
+                borderColor: C.redTint,
+                backgroundColor: C.redTint,
                 opacity: isSubmitting ? 0.4 : 1,
               }}
               activeOpacity={0.7}
             >
-              <Ionicons name="close-circle-outline" size={16} color="#FF453A" />
-              <Text style={{ color: '#FF453A', fontSize: 13, fontWeight: '600' }}>
+              <Ionicons name="close-circle-outline" size={16} color={C.red} />
+              <Text style={{ color: C.red, fontSize: 15, fontWeight: '600' }}>
                 Mark as Failed
               </Text>
             </TouchableOpacity>

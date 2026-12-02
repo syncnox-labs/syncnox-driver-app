@@ -11,6 +11,8 @@ export type RouteMapMarker = {
   content: ReactNode;
   label: string;
   tracksViewChanges?: boolean;
+  /** Higher is drawn on top when pins overlap. */
+  zIndex?: number;
   onPress: () => void;
 };
 

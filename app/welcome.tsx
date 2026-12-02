@@ -1,173 +1,95 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, Animated, StatusBar } from "react-native";
+import { View, Text, Animated, StatusBar, Image, ImageSourcePropType, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import PrimaryButton from "@/components/ui/PrimaryButton";
 import SyncnoxMark from "@/components/SyncnoxMark";
+import { BG, G_DEEP, LABEL, TEXT } from "@/constants/theme";
 
 /**
- * Welcome Screen
- * Staggered entrance animations: logo → content → CTA button.
- * Centered layout with dark theme (#000000) and brand green accents (#30D158).
+ * The photo behind the welcome screen: a white Sprinter van at sunset.
+ * Source: Unsplash (unsplash.com/photos/p_ILi6tlMwM), free to use under the Unsplash License.
+ * Cropped, and the other company's lettering on the van was removed.
+ * Set to null to fall back to the brand gradient.
+ */
+const HERO: ImageSourcePropType | null = require("../assets/images/welcome-hero.jpg");
+
+/**
+ * Welcome: one photo, one sentence, one action.
+ * The photo fills the top of the screen and fades into the page, so the text below is always readable.
  */
 export default function WelcomeScreen() {
-  const [logoAnim] = useState(() => new Animated.ValueXY({ x: 0, y: -20 }));
-  const [logoOpacity] = useState(() => new Animated.Value(0));
-  const [contentOpacity] = useState(() => new Animated.Value(0));
-  const [contentY] = useState(() => new Animated.Value(30));
-  const [btnOpacity] = useState(() => new Animated.Value(0));
-  const [btnY] = useState(() => new Animated.Value(40));
+  const [fade] = useState(() => new Animated.Value(0));
+  const [rise] = useState(() => new Animated.Value(16));
 
   useEffect(() => {
-    const animation = Animated.sequence([
-      Animated.parallel([
-        Animated.timing(logoOpacity, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-        Animated.timing(logoAnim.y, {
-          toValue: 0,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(contentOpacity, {
-          toValue: 1,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-        Animated.timing(contentY, {
-          toValue: 0,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-      ]),
-      Animated.parallel([
-        Animated.timing(btnOpacity, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(btnY, {
-          toValue: 0,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]),
+    const animation = Animated.parallel([
+      Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: true }),
+      Animated.timing(rise, { toValue: 0, duration: 450, useNativeDriver: true }),
     ]);
     animation.start();
     return () => animation.stop();
-  }, [logoAnim, logoOpacity, contentOpacity, contentY, btnOpacity, btnY]);
+  }, [fade, rise]);
+
+  const fadeToPage = (
+    <LinearGradient
+      colors={["rgba(0,0,0,0.45)", "rgba(0,0,0,0)", "rgba(0,0,0,0.15)", "rgba(0,0,0,0.8)", BG]}
+      locations={[0, 0.22, 0.5, 0.72, 0.9]}
+      style={StyleSheet.absoluteFill}
+    />
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#000000" }}>
+    <View style={{ flex: 1, backgroundColor: BG }}>
       <StatusBar barStyle="light-content" />
-      <SafeAreaView
-        style={{ flex: 1 }}
-        className="flex-1 justify-between items-center px-6 pt-6 pb-6"
-        edges={["top", "bottom"]}
-      >
-        {/* Main Content Area — Centered Vertically and Horizontally */}
-        <View className="flex-1 justify-center items-center w-full max-w-md">
-          {/* Animated Logo Container */}
-          <Animated.View
-            style={{
-              opacity: logoOpacity,
-              transform: [{ translateY: logoAnim.y }],
-            }}
-            className="items-center mb-6"
-          >
-            <View
-              style={{
-                width: 84,
-                height: 84,
-                borderRadius: 26,
-                // backgroundColor: "rgba(48,209,88,0.12)",
-                // borderColor: "rgba(48,209,88,0.25)",
-                borderWidth: 1,
-                alignItems: "center",
-                justifyContent: "center",
-                // shadowColor: "#30D158",
-                // shadowOffset: { width: 0, height: 6 },
-                // shadowOpacity: 0.25,
-                // shadowRadius: 16,
-                // elevation: 6,
-              }}
-            >
-              <SyncnoxMark size={64} />
-            </View>
-          </Animated.View>
 
-          {/* Main Text Content */}
-          <Animated.View
-            style={{
-              opacity: contentOpacity,
-              transform: [{ translateY: contentY }],
-            }}
-            className="w-full items-center"
-          >
-            <Text className="text-white text-3xl font-bold tracking-tight text-center mb-3">
-              Syncnox Driver
-            </Text>
+      {/* Hero: the photo, or the brand gradient until a photo is approved */}
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: "74%", overflow: "hidden" }}>
+        {HERO ? (
+          <>
+            <Image
+              source={HERO}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+              accessibilityLabel="A passenger van parked at sunset"
+              style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
+            />
+            {fadeToPage}
+          </>
+        ) : (
+          <LinearGradient colors={["#103B27", G_DEEP, BG]} locations={[0, 0.45, 1]} style={{ flex: 1 }} />
+        )}
+      </View>
+
+      <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+        <View style={{ flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: 24 }}>
+          {/* Brand, small and quiet at the top */}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 12 }}>
+            <SyncnoxMark size={28} />
+            <Text style={{ color: TEXT, fontSize: 17, lineHeight: 22, fontWeight: "600", letterSpacing: -0.41 }}>Syncnox Driver</Text>
+          </View>
+
+          <View style={{ flex: 1 }} />
+
+          <Animated.View style={{ opacity: fade, transform: [{ translateY: rise }] }}>
             <Text
-              className="text-[#8E8E93] text-base leading-6 text-center mb-6 px-2"
-              style={{ fontWeight: "400" }}
+              accessibilityRole="header"
+              style={{ color: TEXT, fontSize: 40, lineHeight: 44, fontWeight: "700", letterSpacing: -0.4, marginBottom: 12 }}
             >
-              Smart delivery management for drivers. Receive routes from your dispatcher, navigate efficiently, and track every stop in real time.
+              Know your day{"\n"}before you drive.
+            </Text>
+            <Text style={{ color: "rgba(235,235,245,0.72)", fontSize: 17, lineHeight: 24, letterSpacing: -0.41, marginBottom: 32 }}>
+              See the routes your dispatcher shares with you, open navigation to each stop, and record every pickup and
+              drop-off.
             </Text>
 
-            {/* Feature Pills (Centered) */}
-            <View className="flex-row flex-wrap justify-center gap-2.5">
-              {["📍 Live Dispatch", "✅ Stop Tracking"].map(
-                (label) => (
-                  <View
-                    key={label}
-                    style={{
-                      backgroundColor: "#1C1C1E",
-                      borderColor: "rgba(48,209,88,0.25)",
-                      borderWidth: 1,
-                      borderRadius: 999,
-                      paddingHorizontal: 14,
-                      paddingVertical: 7,
-                    }}
-                  >
-                    <Text style={{ color: "#30D158", fontSize: 13, fontWeight: "600" }}>
-                      {label}
-                    </Text>
-                  </View>
-                ),
-              )}
-            </View>
+            <PrimaryButton tone="onPhoto" label="I have an activation key" onPress={() => router.push("/login")} style={{ width: "100%" }} />
+            <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL, textAlign: "center", marginTop: 14, marginBottom: 8 }}>
+              Your dispatcher gives you the key.
+            </Text>
           </Animated.View>
         </View>
-
-        {/* Bottom CTA Action Area */}
-        <Animated.View
-          style={{
-            opacity: btnOpacity,
-            transform: [{ translateY: btnY }],
-          }}
-          className="w-full pb-2 gap-3 items-center"
-        >
-          <PrimaryButton
-            label="I have an activation key"
-            onPress={() => router.push("/login")}
-            style={{
-              width: "100%",
-              shadowColor: "#30D158",
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.4,
-              shadowRadius: 12,
-              elevation: 8,
-            }}
-          />
-
-          <Text style={{ fontSize: 13, color: "#8E8E93", textAlign: "center" }}>
-            Key provided by your fleet dispatcher
-          </Text>
-        </Animated.View>
       </SafeAreaView>
     </View>
   );

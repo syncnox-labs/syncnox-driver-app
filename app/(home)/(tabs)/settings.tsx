@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import { Alert } from '@/utils/alert';
 import React, { useState } from "react";
 import {
@@ -12,85 +17,83 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import Constants from "expo-constants";
 import GradientBackground from "@/components/ui/GradientBackground";
-import SyncnoxMark from "@/components/SyncnoxMark";
 import { useAuthStore } from "@/store/auth.store";
 import { useRouteStore } from "@/store/route.store";
-import { navigationLabels, usePreferencesStore } from "@/store/preferences.store";
+import { appearanceLabels, navigationLabels, usePreferencesStore } from "@/store/preferences.store";
 
 // ------------------------------------------------------------------ //
-// Settings Section & Row Helpers
+// Grouped list, drawn the way iOS Settings draws one
 // ------------------------------------------------------------------ //
 
-function SectionHeader({ title }: { title: string }) {
+
+function Group({ title, footer, children }: { title?: string; footer?: string; children: React.ReactNode }) {
+  const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <Text
-      className="text-[10px] font-bold tracking-widest px-5 mt-6 mb-2 uppercase"
-      style={{ color: "rgba(229,236,233,0.3)" }}
-    >
-      {title}
-    </Text>
+    <View style={{ marginHorizontal: 20, marginTop: title ? 28 : 20 }}>
+      {!!title && (
+        <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginBottom: 7 }}>
+          {title.toUpperCase()}
+        </Text>
+      )}
+      <View style={{ backgroundColor: C.card, borderRadius: 16, overflow: "hidden" }}>
+        {rows.map((row, i) => (
+          <View key={i}>
+            {row}
+            {i < rows.length - 1 && <View style={{ height: 0.5, backgroundColor: C.sep, marginLeft: 16 }} />}
+          </View>
+        ))}
+      </View>
+      {!!footer && (
+        <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 7 }}>{footer}</Text>
+      )}
+    </View>
   );
 }
 
 interface SettingRowProps {
-  icon: keyof typeof Ionicons.glyphMap;
   label: string;
   value?: string;
   onPress?: () => void;
-  rightElement?: React.ReactNode;
   isDestructive?: boolean;
 }
 
-function SettingRow({
-  icon,
-  label,
-  value,
-  onPress,
-  rightElement,
-  isDestructive = false,
-}: SettingRowProps) {
+function SettingRow({ label, value, onPress, isDestructive = false }: SettingRowProps) {
   const content = (
-    <View
-      className="flex-row items-center justify-between py-4 px-5 border-b border-white/[0.05]"
-      style={{ backgroundColor: "#1C1C1E" }}
-    >
-      <View className="flex-row items-center gap-3.5">
-        <Ionicons
-          name={icon}
-          size={18}
-          color={isDestructive ? "#FF453A" : "#30D158"}
-        />
-        <Text
-          className="text-[15px] font-medium"
-          style={{
-            color: isDestructive ? "#FF453A" : "#FFFFFF",
-          }}
-        >
-          {label}
-        </Text>
-      </View>
-
-      <View className="flex-row items-center gap-2">
-        {value && (
-          <Text className="text-xs text-text-muted font-semibold">{value}</Text>
-        )}
-        {rightElement}
-        {onPress && !rightElement && (
-          <Ionicons name="chevron-forward" size={16} color="#30D158" />
-        )}
-      </View>
+    <View style={{ minHeight: 48, paddingHorizontal: 16, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <Text
+        style={{
+          flex: isDestructive ? 1 : undefined,
+          textAlign: isDestructive ? "center" : "left",
+          fontSize: 17,
+          lineHeight: 22,
+          letterSpacing: -0.41,
+          color: isDestructive ? C.red : C.text,
+        }}
+      >
+        {label}
+      </Text>
+      {!isDestructive && (
+        <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
+          {!!value && (
+            <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.label, flexShrink: 1, textAlign: "right" }} numberOfLines={1}>
+              {value}
+            </Text>
+          )}
+          {!!onPress && <Ionicons name="chevron-forward" size={17} color={C.muted} />}
+        </View>
+      )}
     </View>
   );
 
   if (onPress) {
     return (
-      <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.6} accessibilityRole="button">
         {content}
       </TouchableOpacity>
     );
   }
-
   return content;
 }
 
@@ -99,21 +102,21 @@ function SettingRow({
 // ------------------------------------------------------------------ //
 
 export default function SettingsTabScreen() {
+  useScheme();
   const { logout, driverName, driverId } = useAuthStore();
   const { distanceUnit, setDistanceUnit } = useRouteStore();
-  const { navigationApp, setNavigationApp } = usePreferencesStore();
-  const [workingNow, setWorkingNow] = useState(true);
+  const { navigationApp, setNavigationApp, appearance, setAppearance } = usePreferencesStore();
   const [useCircleMarkers, setUseCircleMarkers] = useState(false);
 
   const handleLogout = () => {
-    const message = "Are you sure you want to log out? You will need your activation code to log in again.";
+    const message = "You will need your activation key to sign in again.";
     Alert.alert(
-      "Log Out",
+      "Sign out?",
       message,
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Log Out",
+          text: "Sign out",
           style: "destructive",
           onPress: () => logout(),
         },
@@ -156,6 +159,20 @@ export default function SettingsTabScreen() {
     );
   };
 
+  const handleAppearanceSelect = () => {
+    Alert.alert(
+      "Appearance",
+      "Automatic follows this phone: light by day and dark at night, if the phone is set that way.",
+      [
+        { text: "Automatic", onPress: () => setAppearance("auto") },
+        { text: "Light", onPress: () => setAppearance("light") },
+        { text: "Dark", onPress: () => setAppearance("dark") },
+        { text: "Cancel", style: "cancel" },
+      ],
+      { cancelable: true },
+    );
+  };
+
   const handleNavigationSelect = () => {
     Alert.alert(
       "Default Navigation",
@@ -172,178 +189,70 @@ export default function SettingsTabScreen() {
     );
   };
 
+  const initials = driverName
+    ? driverName.split(" ").filter(Boolean).slice(0, 2).map((n) => n[0]).join("").toUpperCase()
+    : "D";
+
   return (
     <GradientBackground isBlack>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView className="flex-1" edges={["top"]}>
-        {/* Header */}
-        <View className="flex-row items-center justify-between px-5 pt-2 pb-3 border-b border-white/[0.05]">
-          <View className="flex-row items-center gap-2">
-            <SyncnoxMark size={24} />
-            <Text className="text-text-primary text-xl font-extrabold tracking-tight">
-              Settings
-            </Text>
-          </View>
-        </View>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+          <Text style={{ color: C.text, fontSize: 34, lineHeight: 41, fontWeight: "700", letterSpacing: 0.37, paddingHorizontal: 20, paddingTop: 12 }}>
+            Settings
+          </Text>
 
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
-        >
-          {/* Driver Profile Card */}
-          <View
-            className="mx-5 mt-4 p-5 rounded-2xl flex-row items-center gap-4 border"
-            style={{
-              backgroundColor: "#1C1C1E",
-              borderColor: "rgba(48, 209, 88, 0.15)",
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.3,
-              shadowRadius: 8,
-              elevation: 4,
-            }}
-          >
-            {/* Avatar / Initials */}
-            <View
-              className="w-14 h-14 rounded-full items-center justify-center border-2"
-              style={{
-                backgroundColor: "rgba(48, 209, 88, 0.08)",
-                borderColor: "rgba(48, 209, 88, 0.4)",
-              }}
-            >
-              <Text className="text-xl font-bold tracking-wider" style={{ color: "#30D158" }}>
-                {driverName ? driverName.split(' ').map(n => n[0]).join('').toUpperCase() : "D"}
-              </Text>
-            </View>
-
-            {/* Driver Details */}
-            <View className="flex-1 justify-center">
-              <Text className="text-white text-base font-bold tracking-tight">
-                {driverName || "Driver"}
-              </Text>
-              
-              <View className="flex-row items-center gap-2 mt-1.5">
-                {/* On Duty Pill */}
-                <View
-                  className="px-2 py-0.5 rounded-full flex-row items-center gap-1"
-                  style={{ backgroundColor: "rgba(48, 209, 88, 0.12)" }}
-                >
-                  <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "#30D158" }} />
-                  <Text className="text-[10px] font-bold uppercase tracking-wider animate-pulse" style={{ color: "#30D158" }}>
-                    On Duty
-                  </Text>
-                </View>
-
-                {/* Driver ID badge */}
-                {driverId && (
-                  <Text
-                    className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-md"
-                    style={{
-                      color: "rgba(229, 236, 233, 0.5)",
-                      backgroundColor: "rgba(255, 255, 255, 0.05)",
-                    }}
-                  >
-                    ID: {String(driverId).padStart(4, '0')}
+          {/* Who is signed in */}
+          <Group>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 14 }}>
+              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.surface2, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: C.text, fontSize: 22, fontWeight: "600" }}>{initials}</Text>
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: C.text, fontSize: 20, lineHeight: 25, fontWeight: "600", letterSpacing: 0.38 }} numberOfLines={1}>
+                  {driverName || "Driver"}
+                </Text>
+                {!!driverId && (
+                  <Text style={{ color: C.label, fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"] }}>
+                    Driver ID {String(driverId).padStart(4, "0")}
                   </Text>
                 )}
               </View>
             </View>
-          </View>
+          </Group>
 
-          {/* ON DUTY section */}
-          <SectionHeader title="On Duty" />
-          <SettingRow
-            icon="shield-checkmark-outline"
-            label="Working right now"
-            rightElement={
-              <Switch
-                disabled={true}
-                value={workingNow}
-                onValueChange={setWorkingNow}
-                trackColor={{ false: "#2C2C2E", true: "rgba(48,209,88,0.3)" }}
-                thumbColor={workingNow ? "#30D158" : "#8E8E93"}
-                ios_backgroundColor="#2C2C2E"
-              />
-            }
-          />
+          <Group title="Driving">
+            <SettingRow
+              label="Navigation app"
+              value={navigationLabels[navigationApp]}
+              onPress={handleNavigationSelect}
+            />
+            <SettingRow
+              label="Distance"
+              value={distanceUnit === "km" ? "Kilometers" : "Miles"}
+              onPress={handleDistanceUnitSelect}
+            />
+          </Group>
 
-          {/* MAP section */}
-          {/* <SectionHeader title="Map" />
-          <SettingRow
-            icon="disc-outline"
-            label="Use circle markers"
-            rightElement={
-              <Switch
-                value={useCircleMarkers}
-                onValueChange={setUseCircleMarkers}
-                trackColor={{ false: "#1c1c1e", true: "rgba(48,209,88,0.3)" }}
-                thumbColor={useCircleMarkers ? "#30D158" : "#9ca3af"}
-                ios_backgroundColor="#1c1c1e"
-              />
-            }
-          /> */}
+          <Group title="Display">
+            <SettingRow label="Appearance" value={appearanceLabels[appearance]} onPress={handleAppearanceSelect} />
+          </Group>
 
-          {/* PREFERENCES section */}
-          <SectionHeader title="Preferences" />
-          <SettingRow
-            icon="notifications-outline"
-            label="Route reminders"
-            value="30 min before start"
-            onPress={Platform.OS === 'web' ? undefined : () => { void Linking.openSettings(); }}
-          />
-          <SettingRow
-            icon="speedometer-outline"
-            label="Distance unit"
-            value={distanceUnit === "km" ? "Kilometers (km)" : "Miles (mi)"}
-            onPress={handleDistanceUnitSelect}
-          />
+          <Group title="Reminders" footer={Platform.OS === "web" ? undefined : "Opens this phone's settings, where notifications are turned on or off."}>
+            <SettingRow
+              label="Route reminder"
+              value="30 min before start"
+              onPress={Platform.OS === "web" ? undefined : () => { void Linking.openSettings(); }}
+            />
+          </Group>
 
-          {/* NAVIGATION section */}
-          <SectionHeader title="Navigation" />
-          <SettingRow
-            icon="navigate-outline"
-            label="Default navigation"
-            value={navigationLabels[navigationApp]}
-            onPress={handleNavigationSelect}
-          />
+          <Group title="About">
+            <SettingRow label="Version" value={Constants.expoConfig?.version ?? "1.0.0"} />
+          </Group>
 
-          {/* APPLICATION section */}
-          <SectionHeader title="Application" />
-          <SettingRow
-            icon="information-circle-outline"
-            label="About Syncnox"
-            value="v1.0.4"
-          />
-          <SettingRow
-            icon="globe-outline"
-            label="Language"
-            value="English (US)"
-          />
-          <SettingRow
-            icon="color-palette-outline"
-            label="Color theme"
-            value="Dark"
-          />
-          {/* <SettingRow
-            icon="pulse-outline"
-            label="Application diagnostics"
-            onPress={triggerDiagnostics}
-          /> */}
-
-          {/* ACCOUNT section */}
-          <SectionHeader title="Account" />
-          <SettingRow
-            icon="log-out-outline"
-            label="Logout"
-            onPress={handleLogout}
-            isDestructive={true}
-          />
-          {/* <SettingRow
-            icon="trash-outline"
-            label="Delete account"
-            onPress={handleDeleteAccount}
-            isDestructive={true}
-          /> */}
+          <Group footer="You will need your activation key to sign in again.">
+            <SettingRow label="Sign out" onPress={handleLogout} isDestructive />
+          </Group>
         </ScrollView>
       </SafeAreaView>
     </GradientBackground>

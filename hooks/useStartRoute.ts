@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Alert } from '@/utils/alert';
 import { useRouteStore } from '@/store/route.store';
 import { AssignedRoute } from '@/types/route.types';
+import { isRouteMissed } from '@/utils/shuttleRoute.utils';
 
 export function useStartRoute() {
   const startRoute = useRouteStore((state) => state.startRoute);
@@ -15,6 +16,16 @@ export function useStartRoute() {
       requestInFlight.current ||
       !['pending', 'acknowledged'].includes(route.assignment_status)
     ) return;
+
+    // A route whose day has passed is not started from here, whichever button led to this.
+    if (isRouteMissed(route)) {
+      Alert.alert(
+        'This route was missed',
+        'Its day has passed and it was not started. Ask your dispatcher to share it again for the right day.',
+        [{ text: 'OK' }],
+      );
+      return;
+    }
 
     pendingRouteId.current = route.route_id;
     const vehicle = route.vehicle;

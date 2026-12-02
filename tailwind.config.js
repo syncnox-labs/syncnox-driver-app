@@ -18,7 +18,7 @@ module.exports = {
         },
         brand: {
           green: '#30D158',
-          'green-dark': '#24B13B',
+          'green-dark': '#28B14C',
           'green-muted': 'rgba(48,209,88,0.30)',
         },
         bg: {
@@ -34,14 +34,15 @@ module.exports = {
         },
         text: {
           primary: '#FFFFFF',
-          secondary: '#8E8E93',
+          secondary: '#98989F',
           muted: 'rgba(255,255,255,0.40)',
         },
         error: '#FF453A',
-        warning: '#faad14',
+        warning: '#FF9F0A',
       },
       fontFamily: {
-        sans: ['Inter', 'System'],
+        // The platform's own typeface: San Francisco on iPhone, Roboto on Android.
+        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', 'Roboto', 'System', 'sans-serif'],
       },
     },
   },

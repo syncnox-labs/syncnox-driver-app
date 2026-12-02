@@ -1,12 +1,18 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import { openNavigation } from '@/utils/navigation';
 import { Alert } from '@/utils/alert';
 import React, { useEffect, useState, useRef, useMemo } from "react";
-import Svg, { Path, Circle, Text as SvgText, G } from "react-native-svg";
+import Svg, { Path, Circle, Ellipse, Text as SvgText } from "react-native-svg";
 import {
   View,
   Text,
   TouchableOpacity,
   Dimensions,
+  Platform,
   ActivityIndicator,
   FlatList,
 } from "react-native";
@@ -30,194 +36,85 @@ import {
   GroupedRouteStop,
   groupRouteStops,
   isStopFinished,
+  getStopProgress,
+  isRouteMissed,
 } from "@/utils/shuttleRoute.utils";
 import { formatTime } from "../_components/homeScreen.utils";
 
-const { width } = Dimensions.get("window");
+// In a browser the app is a phone-width column (see app/_layout.tsx), so cards must not use the full window.
+const width = Math.min(Dimensions.get("window").width, Platform.OS === "web" ? 480 : Infinity);
 
 // ─────────────────────────────────────────────
 // Pure teardrop map pin — extracted into its own
 // memo component so Android allocates the correct
 // bitmap size before the map caches the marker.
 // ─────────────────────────────────────────────
+/**
+ * How one map pin is drawn. Pins use fixed colors, not the light or dark palette:
+ * they sit on map tiles, which do not change with the app's look.
+ */
 type PinStyle = {
-  bg: string;
-  border: string;
-  text: string;
+  /** Body color: it carries the stop's state. */
+  fill: string;
+  /** Color of the number or symbol inside. */
+  ink: string;
+  /** Width of the pin head in points. */
   size: number;
-  icon: "home" | undefined;
-  iconSize: number;
-  glow: boolean;
+  /** What is drawn inside: the stop number, or a symbol once the stop is finished. */
+  glyph: "number" | "check" | "cross" | "flag";
+  /** The stop shown in the card below: drawn larger, with a ring. */
+  selected: boolean;
 };
 
-// const PureMarkerPin = React.memo(
-//   ({
-//     mStyle,
-//     label,
-//     isSelected,
-//   }: {
-//     mStyle: PinStyle;
-//     label: string | number;
-//     isSelected: boolean;
-//   }) => {
-//     // viewBox is 32 × 42; scale to desired size keeping aspect ratio
-//     const pinW = mStyle.size;
-//     const pinH = Math.round(pinW * (42 / 32));
-
-//     return (
-//       // Outer wrapper is intentionally larger than the pin so Android never
-//       // clips the tip or drop-shadow. overflow:visible propagates upward.
-//       <View
-//         style={{
-//           width: pinW,
-//           height: pinH,
-//           alignItems: "center",
-//           justifyContent: "flex-start",
-//           // Android shadow via elevation only (no shadow* props on Android)
-//           elevation: isSelected ? 10 : 5,
-//         }}
-//       >
-//         {/* Full-size SVG fills the view exactly — no absolute positioning */}
-//         <Svg width={pinW} height={pinH} viewBox="0 0 32 42">
-//           <Path
-//             d="M16 1 C7.716 1 1 7.716 1 16 C1 27.5 16 41 16 41 C16 41 31 27.5 31 16 C31 7.716 24.284 1 16 1 Z"
-//             fill={mStyle.bg}
-//             stroke={mStyle.border}
-//             strokeWidth={1.8}
-//           />
-//           {/* Inner highlight circle for depth */}
-//           <Path
-//             d="M16 6 C10.477 6 6 10.477 6 16 C6 21.523 10.477 26 16 26 C21.523 26 26 21.523 26 16 C26 10.477 21.523 6 16 6 Z"
-//             fill="rgba(255,255,255,0.08)"
-//           />
-//         </Svg>
-
-//         {/* Icon / number label — absolutely centered in the top circle */}
-//         <View
-//           style={{
-//             position: "absolute",
-//             top: 0,
-//             left: 0,
-//             width: pinW,
-//             // Circle region is roughly top 60% of the teardrop (16/42 radius)
-//             height: Math.round(pinW * (32 / 32)),
-//             alignItems: "center",
-//             justifyContent: "center",
-//           }}
-//         >
-//           {mStyle.icon ? (
-//             <Ionicons
-//               name={mStyle.icon}
-//               size={mStyle.iconSize}
-//               color={mStyle.text}
-//             />
-//           ) : (
-//             <Text
-//               style={{
-//                 fontSize: isSelected ? 15 : 13,
-//                 fontWeight: "800",
-//                 color: mStyle.text,
-//                 includeFontPadding: false,
-//                 textAlignVertical: "center",
-//                 textAlign: "center",
-//                 lineHeight: isSelected ? 15 : 13,
-//               }}
-//             >
-//               {label}
-//             </Text>
-//           )}
-//         </View>
-//       </View>
-//     );
-//   },
-// );
+/**
+ * A map pin: a round head that narrows to a point, like the pins in Apple Maps.
+ * The white edge keeps two pins apart when they overlap, and the small shadow under the tip
+ * shows exactly which spot on the road the pin stands on.
+ */
 const PureMarkerPin = React.memo(
   ({
     mStyle,
     label,
-    isSelected,
   }: {
     mStyle: PinStyle;
     label: string | number;
-    isSelected: boolean;
+    isSelected?: boolean;
   }) => {
-    const size = mStyle.size; // e.g. 38 selected, 32 unselected
-    const r = size / 2; // circle radius
-    const stemW = 6;
-    const stemH = size * 0.35;
-    const totalH = size + stemH; // circle + stem
-    const cx = r;
-    const cy = r;
-
-    const shadowColor =
-      mStyle.bg === "#FFFFFF" ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.25)";
+    const ring = mStyle.selected ? 5 : 0; // room for the ring around a selected pin
+    const head = mStyle.size;
+    const w = head + ring * 2;
+    const h = head * 1.28 + ring * 2;
+    const cx = w / 2;
+    const cy = ring + head / 2;
+    const r = head / 2 - 1.5;
+    const tip = h - ring;
+    // Head and tail as one outline, so there is no seam between them.
+    const body = `M ${cx} ${tip} C ${cx - r * 0.3} ${tip - r * 0.75} ${cx - r} ${cy + r * 0.85} ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy} C ${cx + r} ${cy + r * 0.85} ${cx + r * 0.3} ${tip - r * 0.75} ${cx} ${tip} Z`;
+    const g = head * 0.2; // half-size of a symbol
 
     return (
-      <Svg width={size} height={totalH} viewBox={`0 0 ${size} ${totalH}`}>
-        {/* Drop shadow circle */}
-        <Circle
-          cx={cx}
-          cy={cy}
-          r={r - 1}
-          fill={shadowColor} // ← was hardcoded "rgba(0,0,0,0.25)"
-          translateX={1.5}
-          translateY={1.5}
-        />
-        {/* Main circle */}
-        <Circle
-          cx={cx}
-          cy={cy}
-          r={r - 1.5}
-          fill={mStyle.bg}
-          stroke={mStyle.border}
-          strokeWidth={2}
-        />
-        {/* Stem triangle */}
-        <Path
-          d={`M ${cx - stemW / 2} ${size - 4} L ${cx} ${totalH} L ${cx + stemW / 2} ${size - 4} Z`}
-          fill={mStyle.bg}
-          stroke={mStyle.border}
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-        />
-        {/* Cover the stem-top border seam */}
-        <Path
-          d={`M ${cx - stemW / 2 - 1} ${size - 4} L ${cx + stemW / 2 + 1} ${size - 4}`}
-          stroke={mStyle.bg}
-          strokeWidth={2.5}
-        />
-
-        {/* Icon or number label */}
-        {mStyle.icon === "home" ? (
-          // Simple house SVG path centered in circle
-          <G translateX={cx} translateY={cy}>
-            <Path
-              d={`
-                M 0 ${-mStyle.iconSize * 0.42}
-                L ${-mStyle.iconSize * 0.52} ${mStyle.iconSize * 0.08}
-                L ${-mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.08}
-                L ${-mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.52}
-                L ${-mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.52}
-                L ${-mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.18}
-                L ${mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.18}
-                L ${mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.52}
-                L ${mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.52}
-                L ${mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.08}
-                L ${mStyle.iconSize * 0.52} ${mStyle.iconSize * 0.08}
-                Z
-              `}
-              fill={mStyle.text}
-            />
-          </G>
+      <Svg width={w} height={h + 3} viewBox={`0 0 ${w} ${h + 3}`}>
+        <Ellipse cx={cx} cy={tip + 1} rx={head * 0.17} ry={2} fill="rgba(0,0,0,0.28)" />
+        {mStyle.selected && <Circle cx={cx} cy={cy} r={r + ring - 0.5} fill={mStyle.fill} opacity={0.22} />}
+        <Path d={body} fill={mStyle.fill} stroke="#FFFFFF" strokeWidth={2} strokeLinejoin="round" />
+        {mStyle.glyph === "check" ? (
+          <Path d={`M ${cx - g} ${cy + g * 0.05} L ${cx - g * 0.3} ${cy + g * 0.75} L ${cx + g} ${cy - g * 0.7}`}
+            stroke={mStyle.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        ) : mStyle.glyph === "cross" ? (
+          <Path d={`M ${cx - g * 0.8} ${cy - g * 0.8} L ${cx + g * 0.8} ${cy + g * 0.8} M ${cx + g * 0.8} ${cy - g * 0.8} L ${cx - g * 0.8} ${cy + g * 0.8}`}
+            stroke={mStyle.ink} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+        ) : mStyle.glyph === "flag" ? (
+          <Path d={`M ${cx - g * 0.7} ${cy + g} L ${cx - g * 0.7} ${cy - g} L ${cx + g * 0.9} ${cy - g * 0.45} L ${cx - g * 0.7} ${cy + g * 0.1}`}
+            stroke={mStyle.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill={mStyle.ink} />
         ) : (
           <SvgText
             x={cx}
-            y={cy + 1}
+            y={cy + 0.5}
             textAnchor="middle"
             alignmentBaseline="central"
-            fontSize={isSelected ? 14 : 12}
-            fontWeight="800"
-            fill={mStyle.text}
+            fontSize={head * (String(label).length > 1 ? 0.4 : 0.46)}
+            fontWeight="700"
+            fill={mStyle.ink}
           >
             {String(label)}
           </SvgText>
@@ -271,6 +168,7 @@ function getStopCoords(stop?: RouteStop | null): { latitude: number; longitude: 
 }
 
 export default function MapTabScreen() {
+  const scheme = useScheme();
   const viewedRoute = useRouteStore(selectViewedRoute);
   const allRoutes = useRouteStore((s) => s.allRoutes);
   const selectRoute = useRouteStore((s) => s.selectRoute);
@@ -325,7 +223,17 @@ export default function MapTabScreen() {
 
   // Switchable open routes (e.g. GO + RETURN legs on the same day)
   const openRoutes = useMemo(
-    () => allRoutes.filter((r) => r.assignment_status !== "completed"),
+    // Only routes that can be driven now: running ones and today's. Later days and missed routes
+    // would only add look-alike buttons here.
+    () => {
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      return allRoutes.filter(
+        (r) =>
+          r.assignment_status === "in_progress" ||
+          (r.assignment_status !== "completed" && !isRouteMissed(r, now) && (r.scheduled_date?.slice(0, 10) ?? "") <= todayIso),
+      );
+    },
     [allRoutes],
   );
 
@@ -453,66 +361,35 @@ export default function MapTabScreen() {
   };
 
   const jobStops = (viewedRoute?.stops ?? []).filter((s) => !!s.job);
-  const completedCount = jobStops.filter(isStopFinished).length;
+  // Done means it happened: a no-show is finished but not done.
+  const completedCount = jobStops.filter((st) => getStopProgress(st) === 'completed').length;
 
+  // One color per state, kept the same when a pin is selected: selecting makes a pin larger,
+  // it never repaints it, so the map still tells the truth about every stop.
+  //   still to do  dark, with the stop number
+  //   done         green, with a check
+  //   no-show      red, with a cross
+  //   skipped      gray, with a cross
+  //   partly done  orange, with the stop number
+  //   start, end   gray flag, smaller
   const getMarkerStyle = (group: GroupedRouteStop, index: number): PinStyle => {
-    const isSelected = safeSelectedIndex === index;
-    const isTerminal = group.kind === "start" || group.kind === "end";
-
-    if (isTerminal) {
-      return {
-        bg: isSelected ? "#30D158" : "#4A5568",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
-        size: isSelected ? 38 : 32,
-        icon: "home" as const,
-        iconSize: isSelected ? 16 : 13,
-        glow: isSelected,
-      };
+    const selected = safeSelectedIndex === index;
+    const size = selected ? 40 : 30;
+    if (group.kind === "start" || group.kind === "end") {
+      return { fill: "#8E8E93", ink: "#FFFFFF", size: selected ? 36 : 24, glyph: "flag", selected };
     }
-    if (group.progress === "completed") {
-      return {
-        bg: isSelected ? "#30D158" : "#FFFFFF",
-        border: isSelected ? "#FFFFFF" : "#30D158",
-        text: "#000000",
-        size: isSelected ? 38 : 32,
-        icon: undefined,
-        iconSize: 0,
-        glow: isSelected,
-      };
+    switch (group.progress) {
+      case "completed":
+        return { fill: "#248A3D", ink: "#FFFFFF", size, glyph: "check", selected };
+      case "failed":
+        return { fill: "#D70015", ink: "#FFFFFF", size, glyph: "cross", selected };
+      case "skipped":
+        return { fill: "#8E8E93", ink: "#FFFFFF", size, glyph: "cross", selected };
+      case "partial":
+        return { fill: "#C76A00", ink: "#FFFFFF", size, glyph: "number", selected };
+      default:
+        return { fill: "#1C1C1E", ink: "#FFFFFF", size, glyph: "number", selected };
     }
-    if (group.progress === "failed") {
-      return {
-        bg: isSelected ? "#30D158" : "#FF453A",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
-        size: isSelected ? 38 : 32,
-        icon: undefined,
-        iconSize: 0,
-        glow: isSelected,
-      };
-    }
-    if (group.progress === "skipped") {
-      return {
-        bg: isSelected ? "#30D158" : "#636366",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
-        size: isSelected ? 38 : 32,
-        icon: undefined,
-        iconSize: 0,
-        glow: isSelected,
-      };
-    }
-    // pending / partial
-    return {
-      bg: isSelected ? "#30D158" : "#FF9F0A",
-      border: "#FFFFFF",
-      text: isSelected ? "#000000" : "#FFFFFF",
-      size: isSelected ? 38 : 32,
-      icon: undefined,
-      iconSize: 0,
-      glow: isSelected,
-    };
   };
 
   if (isLoading) {
@@ -520,7 +397,7 @@ export default function MapTabScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#000",
+          backgroundColor: C.bg,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -530,19 +407,19 @@ export default function MapTabScreen() {
             width: 56,
             height: 56,
             borderRadius: 16,
-            backgroundColor: "rgba(48,209,88,0.08)",
+            backgroundColor: C.greenTint,
             alignItems: "center",
             justifyContent: "center",
             marginBottom: 16,
           }}
         >
-          <Ionicons name="map" size={24} color="#30D158" />
+          <Ionicons name="map" size={24} color={C.green} />
         </View>
-        <ActivityIndicator color="#30D158" size="small" />
+        <ActivityIndicator color={C.green} size="small" />
         <Text
           style={{
-            color: "#8E8E93",
-            fontSize: 13,
+            color: C.label,
+            fontSize: 15,
             marginTop: 12,
           }}
         >
@@ -576,46 +453,46 @@ export default function MapTabScreen() {
     const statusConfig = (() => {
       if (isTerminal) {
         return {
-          color: "#30D158",
-          bg: "rgba(48,209,88,0.1)",
-          label: group.kind === "start" ? "START" : "END",
+          color: C.green,
+          bg: C.greenTint,
+          label: group.kind === "start" ? "Start" : "End",
           icon: "flag" as const,
         };
       }
       switch (group.progress) {
         case "completed":
           return {
-            color: "#30D158",
-            bg: "rgba(48,209,88,0.1)",
-            label: getDoneLabel(group.kind, template).toUpperCase(),
+            color: C.green,
+            bg: C.greenTint,
+            label: getDoneLabel(group.kind, template),
             icon: "checkmark-circle" as const,
           };
         case "failed":
           return {
-            color: "#FF453A",
-            bg: "rgba(255,69,58,0.1)",
-            label: getFailLabel(group.kind, template).toUpperCase(),
+            color: C.red,
+            bg: C.redTint,
+            label: getFailLabel(group.kind, template),
             icon: "close-circle" as const,
           };
         case "skipped":
           return {
-            color: "#8E8E93",
-            bg: "rgba(142,142,147,0.15)",
-            label: "SKIPPED",
+            color: C.label,
+            bg: C.fill,
+            label: "Skipped",
             icon: "remove-circle-outline" as const,
           };
         case "partial":
           return {
-            color: "#0A84FF",
-            bg: "rgba(10,132,255,0.14)",
-            label: `${group.finishedCount}/${group.stops.length} DONE`,
+            color: C.blue,
+            bg: C.blueTint,
+            label: `${group.finishedCount} of ${group.stops.length} done`,
             icon: "people" as const,
           };
         default:
           return {
-            color: "#FF9F0A",
-            bg: "rgba(255,159,10,0.1)",
-            label: "PENDING",
+            color: C.amber,
+            bg: C.amberTint,
+            label: "Not done yet",
             icon: "time" as const,
           };
       }
@@ -643,7 +520,7 @@ export default function MapTabScreen() {
     const contactSummary = !isTerminal
       ? isShuttle
         ? group.passengerCount > 1
-          ? `${group.finishedCount}/${group.passengerCount} checked`
+          ? `${group.passengerCount} passengers`
           : passengers[0]?.name ?? null
         : rep.job?.first_name
           ? `${rep.job.first_name}${rep.job.last_name ? ` ${rep.job.last_name}` : ""}`
@@ -652,384 +529,108 @@ export default function MapTabScreen() {
 
     const doneTimestamp = rep.actual_departure_time || rep.job?.completed_at;
 
+    const timeLine =
+      group.progress === "completed" && doneTimestamp
+        ? formatTime(doneTimestamp)
+        : rep.planned_arrival_time
+          ? formatTime(rep.planned_arrival_time)
+          : "";
+    const facts = [
+      !isTerminal && group.displayNumber != null ? `Stop ${group.displayNumber} of ${visitGroups.length}` : null,
+      contactSummary,
+    ].filter(Boolean).join(" · ");
+    const canNavigate = hasCoords && (isTerminal || group.progress === "pending" || group.progress === "partial");
+    const detailsLabel = isTerminal ? "Info" : isShuttle ? "Passengers" : "Details";
+    const openDetails = () => {
+      if (isTerminal) {
+        Alert.alert(group.kind === "start" ? "Start Location" : "End Location", address);
+        return;
+      }
+      router.push({
+        pathname: "/(home)/stop-detail",
+        params: {
+          stopId: String(rep.id),
+          routeId: viewedRoute ? String(viewedRoute.route_id) : undefined,
+          groupStopIds: group.stops.map((s) => s.id).join(","),
+        },
+      });
+    };
+    const quiet = C.fill;
+
+    // One card, read top to bottom: what and when, where, who, then the action.
     return (
-      <View style={{ width, paddingHorizontal: 16 }}>
+      <View style={{ width, paddingHorizontal: 12 }}>
         <View
           style={{
-            backgroundColor: "#1C1C1E",
+            backgroundColor: C.card,
             borderRadius: 20,
-            overflow: "hidden",
-            borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.08)",
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 6 },
-            shadowOpacity: 0.45,
-            shadowRadius: 12,
+            padding: 16,
+            shadowColor: "#000000",
+            shadowOffset: { width: 0, height: 8 },
+            shadowOpacity: 0.4,
+            shadowRadius: 24,
             elevation: 12,
           }}
         >
-          {/* Accent bar at top */}
-          <View
-            style={{
-              height: 3,
-              backgroundColor: statusConfig.color,
-              opacity: 0.7,
-            }}
-          />
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+            <Text style={{ color: C.text, fontSize: 20, lineHeight: 25, fontWeight: "600", letterSpacing: 0.38, flex: 1 }} numberOfLines={1}>
+              {title}
+            </Text>
+            {!!timeLine && (
+              <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, fontVariant: ["tabular-nums"] }}>{timeLine}</Text>
+            )}
+          </View>
 
-          <View style={{ padding: 16 }}>
-            {/* Row 1: Icon + Title + Badge */}
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
-                marginBottom: 10,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  flex: 1,
-                }}
-              >
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 10,
-                    backgroundColor: statusConfig.bg,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {isTerminal ? (
-                    <Ionicons
-                      name={group.kind === "start" ? "play-circle" : "flag"}
-                      size={17}
-                      color={statusConfig.color}
-                    />
-                  ) : isShuttle ? (
-                    <MaterialCommunityIcons
-                      name={
-                        group.kind === "dropoff"
-                          ? "map-marker-check"
-                          : group.passengerCount > 1
-                            ? "account-group"
-                            : "account-arrow-up"
-                      }
-                      size={18}
-                      color={statusConfig.color}
-                    />
-                  ) : (
-                    <MaterialCommunityIcons
-                      name={
-                        group.kind === "pickup"
-                          ? "package-variant-minus"
-                          : group.kind === "service"
-                            ? "wrench-clock"
-                            : "truck-fast"
-                      }
-                      size={group.kind === "service" ? 15 : 18}
-                      color={statusConfig.color}
-                    />
-                  )}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      color: "#FFFFFF",
-                      fontSize: 15,
-                      fontWeight: "700",
-                    }}
-                    numberOfLines={1}
-                  >
-                    {title}
-                  </Text>
-                  {(rep.planned_arrival_time || doneTimestamp) && (
-                    <View
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 3,
-                        marginTop: 2,
-                      }}
-                    >
-                      <Ionicons
-                        name="time-outline"
-                        size={10}
-                        color="#8E8E93"
-                      />
-                      <Text
-                        style={{
-                          color: "#8E8E93",
-                          fontSize: 11,
-                        }}
-                      >
-                        {group.progress === "completed" && doneTimestamp
-                          ? `Done ${formatTime(doneTimestamp)}`
-                          : rep.planned_arrival_time
-                            ? `ETA ${formatTime(rep.planned_arrival_time)}`
-                            : ""}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </View>
+          <Text style={{ color: C.label, fontSize: 15, lineHeight: 20, marginTop: 2 }} numberOfLines={2}>
+            {address}
+          </Text>
 
-              {/* Status pill */}
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 4,
-                  backgroundColor: statusConfig.bg,
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: 8,
-                }}
-              >
-                <Ionicons
-                  name={statusConfig.icon}
-                  size={11}
-                  color={statusConfig.color}
-                />
-                <Text
-                  style={{
-                    color: statusConfig.color,
-                    fontSize: 10,
-                    fontWeight: "700",
-                    letterSpacing: 0.5,
-                  }}
-                >
-                  {statusConfig.label}
-                </Text>
-              </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: statusConfig.color }} />
+            <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, flex: 1, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+              <Text style={{ color: statusConfig.color }}>{statusConfig.label}</Text>
+              {facts ? ` · ${facts}` : ""}
+            </Text>
+          </View>
+          {!!waitingText && (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
+              <Ionicons name="time-outline" size={14} color={C.amber} />
+              <Text style={{ color: C.amber, fontSize: 13, lineHeight: 18 }}>Wait {waitingText}</Text>
             </View>
+          )}
 
-            {/* Row 2: Address with icon */}
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "flex-start",
-                gap: 6,
-                marginBottom: 10,
-              }}
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 }}>
+            {canNavigate && <NavigateButton variant="primary" onPress={() => navigateToStop(rep)} style={{ flex: 1 }} />}
+            <TouchableOpacity
+              onPress={openDetails}
+              accessibilityRole="button"
+              style={{ flex: 1, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet }}
+              activeOpacity={0.7}
             >
-              <Ionicons
-                name="location"
-                size={14}
-                color="#8E8E93"
-                style={{ marginTop: 1 }}
-              />
-              <Text
-                style={{
-                  color: "#FFFFFF",
-                  fontSize: 12.5,
-                  lineHeight: 18,
-                  flex: 1,
-                }}
-                numberOfLines={2}
-              >
-                {address}
+              <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: canNavigate ? "400" : "600" }}>
+                {detailsLabel}
               </Text>
-            </View>
-
-            {/* Row 3: Contact + Stop # + Waiting chips */}
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 6,
-                marginBottom: 14,
-              }}
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handlePrev}
+              disabled={safeSelectedIndex === 0}
+              accessibilityRole="button"
+              accessibilityLabel="Previous stop"
+              style={{ width: 44, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet, opacity: safeSelectedIndex === 0 ? 0.35 : 1 }}
+              activeOpacity={0.7}
             >
-              {!isTerminal && group.displayNumber != null && (
-                <View
-                  style={{
-                    backgroundColor: "rgba(255,255,255,0.04)",
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                    borderRadius: 6,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <Ionicons
-                    name="flag"
-                    size={10}
-                    color="rgba(48,209,88,0.6)"
-                  />
-                  <Text
-                    style={{
-                      color: "#8E8E93",
-                      fontSize: 10,
-                      fontWeight: "600",
-                    }}
-                  >
-                    Stop {group.displayNumber} of {visitGroups.length}
-                  </Text>
-                </View>
-              )}
-              {contactSummary && (
-                <View
-                  style={{
-                    backgroundColor: "rgba(255,255,255,0.04)",
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                    borderRadius: 6,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 4,
-                    maxWidth: "60%",
-                  }}
-                >
-                  <Ionicons
-                    name={group.passengerCount > 1 ? "people" : "person"}
-                    size={10}
-                    color="rgba(48,209,88,0.6)"
-                  />
-                  <Text
-                    style={{
-                      color: "#8E8E93",
-                      fontSize: 10,
-                      fontWeight: "600",
-                    }}
-                    numberOfLines={1}
-                  >
-                    {contactSummary}
-                  </Text>
-                </View>
-              )}
-              {waitingText && (
-                <View
-                  style={{
-                    backgroundColor: "rgba(255,159,10,0.12)",
-                    paddingHorizontal: 8,
-                    paddingVertical: 4,
-                    borderRadius: 6,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <Ionicons name="hourglass-outline" size={10} color="#FF9F0A" />
-                  <Text
-                    style={{
-                      color: "#FF9F0A",
-                      fontSize: 10,
-                      fontWeight: "600",
-                    }}
-                  >
-                    Wait {waitingText}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            {/* Row 4: Action buttons */}
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              <Ionicons name="chevron-back" size={20} color={C.text} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleNext}
+              disabled={safeSelectedIndex === groups.length - 1}
+              accessibilityRole="button"
+              accessibilityLabel="Next stop"
+              style={{ width: 44, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet, opacity: safeSelectedIndex === groups.length - 1 ? 0.35 : 1 }}
+              activeOpacity={0.7}
             >
-              {/* Navigate button */}
-              {hasCoords &&
-                (isTerminal || group.progress === "pending" || group.progress === "partial") && (
-                  <NavigateButton onPress={() => navigateToStop(rep)} />
-                )}
-
-              {/* View Details / Manifest */}
-              <TouchableOpacity
-                onPress={() => {
-                  if (isTerminal) {
-                    Alert.alert(
-                      group.kind === "start" ? "Start Location" : "End Location",
-                      address,
-                    );
-                    return;
-                  }
-                  router.push({
-                    pathname: "/(home)/stop-detail",
-                    params: {
-                      stopId: String(rep.id),
-                      routeId: viewedRoute ? String(viewedRoute.route_id) : undefined,
-                      groupStopIds: group.stops.map((s) => s.id).join(","),
-                    },
-                  });
-                }}
-                style={{
-                  flex: 1,
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 5,
-                  backgroundColor: "rgba(48,209,88,0.08)",
-                  borderRadius: 12,
-                  paddingVertical: 11,
-                  borderWidth: 1,
-                  borderColor: "rgba(48,209,88,0.15)",
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name={
-                    isTerminal
-                      ? "information-circle-outline"
-                      : isShuttle && group.passengerCount > 1
-                        ? "people-outline"
-                        : "document-text-outline"
-                  }
-                  size={14}
-                  color="#30D158"
-                />
-                <Text
-                  style={{ color: "white", fontSize: 13, fontWeight: "600" }}
-                >
-                  {isTerminal
-                    ? "Info"
-                    : isShuttle && group.passengerCount > 1
-                      ? "Manifest"
-                      : "Details"}
-                </Text>
-              </TouchableOpacity>
-
-              {/* Prev / Next */}
-              <TouchableOpacity
-                onPress={handlePrev}
-                disabled={safeSelectedIndex === 0}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: "rgba(255,255,255,0.04)",
-                  opacity: safeSelectedIndex === 0 ? 0.25 : 1,
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="chevron-back" size={16} color="#8E8E93" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleNext}
-                disabled={safeSelectedIndex === groups.length - 1}
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: "rgba(255,255,255,0.04)",
-                  opacity: safeSelectedIndex === groups.length - 1 ? 0.25 : 1,
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons name="chevron-forward" size={16} color="#8E8E93" />
-              </TouchableOpacity>
-            </View>
+              <Ionicons name="chevron-forward" size={20} color={C.text} />
+            </TouchableOpacity>
           </View>
         </View>
       </View>
@@ -1039,11 +640,11 @@ export default function MapTabScreen() {
   const legLabel = viewedRoute ? getRouteLegLabel(viewedRoute) : null;
 
   return (
-    <View style={{ paddingTop: insets.top }} className="flex-1 bg-black">
+    <View style={{ paddingTop: insets.top, backgroundColor: C.bg }} className="flex-1">
       {/* Map View Panel */}
       <RouteMap
         ref={mapRef}
-        customMapStyle={darkMapStyle}
+        customMapStyle={scheme === 'dark' ? darkMapStyle : []}
         initialRegion={{
           latitude: DEFAULT_LATITUDE,
           longitude: DEFAULT_LONGITUDE,
@@ -1064,6 +665,8 @@ export default function MapTabScreen() {
             label: `${getKindLabel(group.kind, template)} ${group.displayNumber ?? index + 1}`,
             onPress: () => zoomToGroup(group, index),
             tracksViewChanges: tracksChanges,
+            // The selected pin is always on top; stops still to do sit above finished ones.
+            zIndex: isSelected ? 1000 : group.progress === "pending" || group.progress === "partial" ? 500 - index : index,
             content: (
               <PureMarkerPin
                 mStyle={mStyle}
@@ -1088,85 +691,28 @@ export default function MapTabScreen() {
         >
           <View
             style={{
-              backgroundColor: "rgba(28,28,30,0.88)",
+              backgroundColor: C.overlay,
               borderRadius: 14,
               paddingHorizontal: 14,
               paddingVertical: 10,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              borderWidth: 1,
-              borderColor: "rgba(255,255,255,0.08)",
             }}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, marginRight: 8 }}>
+            <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: "600" }} numberOfLines={1}>
+              {viewedRoute.name || `Route #${viewedRoute.route_id}`}
+            </Text>
+            <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+              {[
+                legLabel === "GO" ? "To work" : legLabel === "RETURN" ? "Return home" : legLabel,
+                `${completedCount} of ${jobStops.length} ${isShuttle ? "pickups and drop-offs" : "jobs"}`,
+                `${visitGroups.length} stops`,
+              ].filter(Boolean).join(" · ")}
+            </Text>
+            <View style={{ height: 3, borderRadius: 1.5, backgroundColor: C.fill, marginTop: 8, overflow: "hidden" }}>
               <View
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: "rgba(48,209,88,0.15)",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <NavigationIcon />
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <Text
-                    style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", flexShrink: 1 }}
-                    numberOfLines={1}
-                  >
-                    {viewedRoute.name || `Route #${viewedRoute.route_id}`}
-                  </Text>
-                  {legLabel && (
-                    <View
-                      style={{
-                        backgroundColor:
-                          legLabel === "GO"
-                            ? "rgba(48,209,88,0.18)"
-                            : "rgba(10,132,255,0.22)",
-                        paddingHorizontal: 6,
-                        paddingVertical: 1,
-                        borderRadius: 5,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 9,
-                          fontWeight: "700",
-                          color: legLabel === "GO" ? "#30D158" : "#0A84FF",
-                        }}
-                      >
-                        {legLabel}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-                <Text style={{ color: "#8E8E93", fontSize: 10 }}>
-                  {completedCount}/{jobStops.length} {isShuttle ? "actions" : "jobs"} ({visitGroups.length} stops)
-                </Text>
-              </View>
-            </View>
-            {/* Mini progress bar */}
-            <View
-              style={{
-                width: 48,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: "rgba(255,255,255,0.08)",
-              }}
-            >
-              <View
-                style={{
-                  width:
-                    jobStops.length > 0
-                      ? (completedCount / jobStops.length) * 48
-                      : 0,
-                  height: 4,
-                  borderRadius: 2,
-                  backgroundColor: "#30D158",
+                  width: `${jobStops.length > 0 ? (completedCount / jobStops.length) * 100 : 0}%`,
+                  height: 3,
+                  backgroundColor: C.green,
                 }}
               />
             </View>
@@ -1177,30 +723,25 @@ export default function MapTabScreen() {
               {openRoutes.map((r) => {
                 const active = r.route_id === viewedRoute.route_id;
                 const rLeg = getRouteLegLabel(r);
-                const chipLabel = rLeg ?? r.name ?? `#${r.route_id}`;
+                const chipLabel = rLeg === "GO" ? "To work" : rLeg === "RETURN" ? "Return home" : r.name ?? `#${r.route_id}`;
                 return (
                   <TouchableOpacity
                     key={r.route_id}
                     onPress={() => selectRoute(r.route_id)}
                     activeOpacity={0.75}
                     style={{
-                      backgroundColor: active
-                        ? "#30D158"
-                        : "rgba(28,28,30,0.88)",
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
-                      borderRadius: 10,
-                      borderWidth: 1,
-                      borderColor: active
-                        ? "#30D158"
-                        : "rgba(255,255,255,0.1)",
+                      backgroundColor: active ? C.text : C.overlay,
+                      paddingHorizontal: 14,
+                      height: 36,
+                      justifyContent: "center",
+                      borderRadius: 18,
                     }}
                   >
                     <Text
                       style={{
-                        fontSize: 11,
-                        fontWeight: "700",
-                        color: active ? "#000000" : "#FFFFFF",
+                        fontSize: 15,
+                        fontWeight: "600",
+                        color: active ? C.onPrimary : C.text,
                       }}
                     >
                       {chipLabel}
@@ -1237,15 +778,15 @@ export default function MapTabScreen() {
               width: 40,
               height: 40,
               borderRadius: 12,
-              backgroundColor: "rgba(28,28,30,0.85)",
+              backgroundColor: C.overlay,
               alignItems: "center",
               justifyContent: "center",
-              borderWidth: 1,
-              borderColor: "rgba(255,255,255,0.08)",
             }}
             activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Show the whole route"
           >
-            <Ionicons name="scan-outline" size={18} color="#30D158" />
+            <Ionicons name="scan-outline" size={20} color={C.text} />
           </TouchableOpacity>
         </View>
       )}
@@ -1291,14 +832,14 @@ export default function MapTabScreen() {
               {groups.map((g, i) => {
                 const isActive = i === safeSelectedIndex;
                 const dotColor = isActive
-                  ? "#30D158"
+                  ? C.green
                   : g.progress === "completed"
-                    ? "#30D158"
+                    ? C.green
                     : g.progress === "failed"
-                      ? "#FF453A"
+                      ? C.red
                       : g.progress === "partial"
-                        ? "#0A84FF"
-                        : "rgba(255,255,255,0.15)";
+                        ? C.blue
+                        : C.label;
                 return (
                   <TouchableOpacity
                     key={g.key}
@@ -1327,12 +868,12 @@ export default function MapTabScreen() {
             bottom: 20,
             left: 16,
             right: 16,
-            backgroundColor: "#1C1C1E",
+            backgroundColor: C.card,
             borderRadius: 20,
             padding: 28,
             alignItems: "center",
-            borderWidth: 1,
-            borderColor: "rgba(255,255,255,0.08)",
+            borderWidth: 0.5,
+            borderColor: C.fill,
           }}
         >
           <View
@@ -1340,17 +881,17 @@ export default function MapTabScreen() {
               width: 52,
               height: 52,
               borderRadius: 16,
-              backgroundColor: "rgba(48,209,88,0.08)",
+              backgroundColor: C.greenTint,
               alignItems: "center",
               justifyContent: "center",
               marginBottom: 12,
             }}
           >
-            <Ionicons name="map-outline" size={24} color="#30D158" />
+            <Ionicons name="map-outline" size={24} color={C.green} />
           </View>
           <Text
             style={{
-              color: "#FFFFFF",
+              color: C.text,
               fontSize: 16,
               fontWeight: "700",
               marginBottom: 4,
@@ -1360,8 +901,8 @@ export default function MapTabScreen() {
           </Text>
           <Text
             style={{
-              color: "#8E8E93",
-              fontSize: 12,
+              color: C.label,
+              fontSize: 14,
               textAlign: "center",
               lineHeight: 18,
             }}

@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import { openNavigation } from '@/utils/navigation';
 import React, { useState } from 'react';
 import {
@@ -27,6 +32,8 @@ import {
   getDoneLabel,
   getFailLabel,
   getGroupPassengers,
+  getStopProgress,
+  isRouteMissed,
   getKindLabel,
   groupRouteStops,
   isStopFinished,
@@ -34,18 +41,13 @@ import {
 import { formatTime } from './_components/homeScreen.utils';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#30D158';
-const CARD = '#1C1C1E';
-const LABEL = '#8E8E93';
-const SEP = 'rgba(255,255,255,0.08)';
-const AMBER = '#FF9F0A';
-const RED = '#FF453A';
+const INSET = 56; // separators start where the text starts, as in an iOS list
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 function BackArrow() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M10 3L5 8l5 5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M10 3L5 8l5 5" stroke={C.text} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -69,36 +71,38 @@ function ChatIcon({ color }: { color: string }) {
 function ChevronRight() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M6 4l4 4-4 4" stroke="#3A3A3C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 4l4 4-4 4" stroke={C.muted} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
 
 // ─── Stop status config ───────────────────────────────────────────────────────
-const PROGRESS_COLOR = {
-  pending: LABEL,
-  partial: AMBER,
-  completed: G,
-  failed: RED,
-  skipped: LABEL,
-} as const;
+// Functions, not tables: a table would freeze the colors of whichever look loaded first.
+const progressColor = () => ({
+  pending: C.label,
+  partial: C.amber,
+  completed: C.green,
+  failed: C.red,
+  skipped: C.label,
+}) as const;
 
-const PROGRESS_BG = {
-  pending: '#2C2C2E',
-  partial: 'rgba(255,159,10,0.12)',
-  completed: 'rgba(48,209,88,0.12)',
-  failed: 'rgba(255,69,58,0.12)',
-  skipped: '#2C2C2E',
-} as const;
+const progressBg = () => ({
+  pending: C.surface,
+  partial: C.amberTint,
+  completed: C.greenTint,
+  failed: C.redTint,
+  skipped: C.surface,
+}) as const;
 
 // ─── Waiting banner (scheduled wait between two stops) ────────────────────────
 function WaitingBanner({ stop }: { stop: RouteStop }) {
   const label = formatWaiting(stop.waiting_time_to_next_stop_seconds);
   if (!label) return null;
   return (
-    <View style={{ paddingVertical: 6, paddingHorizontal: 16, backgroundColor: 'rgba(255,159,10,0.08)' }}>
-      <Text style={{ fontSize: 12, color: AMBER, fontWeight: '600' }}>
-        ⏱ Wait {label} {stop.waiting_position === 'right' ? 'at the next stop' : 'here before leaving'}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 10, paddingLeft: INSET, paddingRight: 16, borderBottomWidth: 0.5, borderBottomColor: C.sep }}>
+      <Ionicons name="time-outline" size={15} color={C.amber} />
+      <Text style={{ fontSize: 13, lineHeight: 18, color: C.amber, fontWeight: '500', flex: 1 }}>
+        Wait {label} {stop.waiting_position === 'right' ? 'at the next stop' : 'here before leaving'}
       </Text>
     </View>
   );
@@ -109,55 +113,67 @@ function TerminalRow({
   group,
   isLast,
   onNavigate,
+  started,
 }: {
   group: GroupedRouteStop;
   isLast: boolean;
   onNavigate: () => void;
+  /** True once the driver has pressed Start: the start row then shows as done. */
+  started: boolean;
 }) {
   const stop = group.representative;
   const address = stop.address_formatted || '';
   const time = stop.planned_arrival_time ? formatTime(stop.planned_arrival_time) : '';
+  const canNavigate = !!stop.location || !!address;
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        paddingVertical: 12,
-        paddingHorizontal: 16,
-        borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: SEP,
-      }}
-    >
+    <View style={{ flexDirection: 'row', alignItems: 'stretch', paddingLeft: 16 }}>
+      <View style={{ width: 28, marginRight: 12, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: group.kind === 'start' && started ? C.greenTint : C.surface, alignItems: 'center', justifyContent: 'center' }}>
+          {group.kind === 'start' && started ? (
+            <Ionicons name="checkmark" size={15} color={C.green} />
+          ) : (
+            <Ionicons name={group.kind === 'start' ? 'flag' : 'flag-outline'} size={13} color={C.label} />
+          )}
+        </View>
+      </View>
       <View
         style={{
-          width: 32,
-          height: 32,
-          borderRadius: 16,
-          backgroundColor: '#2C2C2E',
+          flex: 1,
+          minWidth: 0,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
+          gap: 10,
+          paddingVertical: 12,
+          paddingRight: 16,
+          borderBottomWidth: isLast ? 0 : 0.5,
+          borderBottomColor: C.sep,
         }}
       >
-        <Text style={{ fontSize: 13, color: LABEL }}>{group.kind === 'start' ? '⚑' : '⚐'}</Text>
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: '#fff' }}>
-          {group.kind === 'start' ? 'Start' : 'End'}
-          {time ? `  ·  ${time}` : ''}
-        </Text>
-        {!!address && (
-          <Text style={{ fontSize: 12, color: LABEL, marginTop: 2 }} numberOfLines={1}>
-            {address}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text }}>
+            {group.kind === 'start' ? 'Start' : 'End'}
           </Text>
+          {!!address && (
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label }} numberOfLines={1}>
+              {address}
+            </Text>
+          )}
+          {group.kind === 'start' && (
+            <Text style={{ fontSize: 13, lineHeight: 18, color: started ? C.green : C.label, marginTop: 2 }}>
+              {started ? 'Route started' : 'Not started yet'}
+            </Text>
+          )}
+        </View>
+        {!!time && (
+          <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, fontVariant: ['tabular-nums'] }}>{time}</Text>
+        )}
+        {canNavigate && (
+          <TouchableOpacity onPress={onNavigate} activeOpacity={0.7} hitSlop={12}
+            accessibilityRole="button" accessibilityLabel={`Navigate to ${group.kind === 'start' ? 'start' : 'end'} location`}>
+            <NavigationIcon color={C.text} size={17} />
+          </TouchableOpacity>
         )}
       </View>
-      {(!!stop.location || !!address) && (
-        <TouchableOpacity onPress={onNavigate} activeOpacity={0.7} hitSlop={8}
-          accessibilityRole="button" accessibilityLabel={`Navigate to ${group.kind === 'start' ? 'start' : 'end'} location`}>
-          <NavigationIcon color={G} size={17} />
-        </TouchableOpacity>
-      )}
     </View>
   );
 }
@@ -177,7 +193,7 @@ function GroupRow({
   const shuttle = template === 'worker_shuttle';
   const rep = group.representative;
   const progress = group.progress;
-  const color = PROGRESS_COLOR[progress];
+  const color = progressColor()[progress];
   const address = rep.address_formatted || rep.job?.address_formatted || '';
   const eta = rep.planned_arrival_time ? formatTime(rep.planned_arrival_time) : '';
   const kindLabel = getKindLabel(group.kind, template);
@@ -187,7 +203,10 @@ function GroupRow({
   const passengers = shuttle ? getGroupPassengers(group) : [];
   const single = [rep.job?.first_name, rep.job?.last_name].filter(Boolean).join(' ') || rep.job?.business_name;
   const title = shuttle
-    ? `${kindLabel} · ${passengers.length} ${passengers.length === 1 ? 'passenger' : 'passengers'}`
+    // One passenger: say who. The name is what the driver looks for at the door.
+    ? passengers.length === 1 && passengers[0].name
+      ? `${kindLabel} · ${passengers[0].name}`
+      : `${kindLabel} · ${passengers.length} ${passengers.length === 1 ? 'passenger' : 'passengers'}`
     : single || `Stop #${group.displayNumber ?? ''}`;
   const preview =
     shuttle && passengers.length > 1
@@ -197,8 +216,9 @@ function GroupRow({
 
   const completedAt = rep.job?.completed_at || rep.actual_departure_time;
   const statusText =
+    // A stop that is simply waiting says nothing: only what happened is worth a line.
     progress === 'pending'
-      ? 'Pending'
+      ? ''
       : progress === 'partial'
         ? `${group.finishedCount}/${group.stops.length} done`
         : progress === 'completed'
@@ -207,70 +227,78 @@ function GroupRow({
             ? 'Skipped'
             : failLabel;
 
+  const finished = progress === 'completed' || progress === 'failed' || progress === 'skipped';
   return (
-    <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 14,
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-        borderBottomWidth: isLast ? 0 : 1,
-        borderBottomColor: SEP,
-      }}
-    >
+    <TouchableOpacity activeOpacity={0.6} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'stretch', paddingLeft: 16 }}>
+      <View style={{ width: 28, marginRight: 12, alignItems: 'center', paddingTop: 12 }}>
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            backgroundColor: progressBg()[progress],
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {progress === 'completed' ? (
+            <Svg width={13} height={13} viewBox="0 0 14 14" fill="none">
+              <Path d="M2.5 7L5.5 10L11.5 4" stroke={C.green} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </Svg>
+          ) : progress === 'failed' || progress === 'skipped' ? (
+            <Svg width={13} height={13} viewBox="0 0 14 14" fill="none">
+              <Path d="M4 4L10 10M10 4L4 10" stroke={progress === 'failed' ? C.red : C.label} strokeWidth="2" strokeLinecap="round" />
+            </Svg>
+          ) : (
+            <Text style={{ fontSize: 13, fontWeight: '600', color: progress === 'partial' ? C.amber : C.text, fontVariant: ['tabular-nums'] }}>
+              {group.displayNumber ?? ''}
+            </Text>
+          )}
+        </View>
+      </View>
+
       <View
         style={{
-          width: 32,
-          height: 32,
-          borderRadius: 16,
-          backgroundColor: PROGRESS_BG[progress],
+          flex: 1,
+          minWidth: 0,
+          flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
+          gap: 8,
+          paddingVertical: 12,
+          paddingRight: 14,
+          borderBottomWidth: isLast ? 0 : 0.5,
+          borderBottomColor: C.sep,
         }}
       >
-        {progress === 'completed' ? (
-          <Svg width={14} height={14} viewBox="0 0 14 14" fill="none">
-            <Path d="M2.5 7L5.5 10L11.5 4" stroke={G} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </Svg>
-        ) : progress === 'failed' || progress === 'skipped' ? (
-          <Svg width={14} height={14} viewBox="0 0 14 14" fill="none">
-            <Path d="M4 4L10 10M10 4L4 10" stroke={progress === 'failed' ? RED : LABEL} strokeWidth="2" strokeLinecap="round" />
-          </Svg>
-        ) : (
-          <Text style={{ fontSize: 12, fontWeight: '600', color: progress === 'partial' ? AMBER : LABEL, fontFamily: 'monospace' }}>
-            {group.displayNumber ?? ''}
-          </Text>
-        )}
-      </View>
-
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 3 }}>
-          <Text
-            style={{ fontSize: 15, fontWeight: '600', color: progress === 'failed' ? '#666' : '#fff', flex: 1 }}
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-          <Text style={{ fontSize: 11, fontWeight: '600', color, flexShrink: 0, marginLeft: 8 }}>{statusText}</Text>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <Text
+              style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: finished ? C.label : C.text, flex: 1 }}
+              numberOfLines={1}
+            >
+              {title}
+            </Text>
+            {!!eta && (
+              <Text style={{ fontSize: 15, lineHeight: 20, color: finished ? C.label : C.text, fontVariant: ['tabular-nums'] }}>{eta}</Text>
+            )}
+          </View>
+          <Text style={{ fontSize: 15, lineHeight: 20, color: C.label }} numberOfLines={1}>{preview}</Text>
+          {shuttle && passengers.length > 1 && !!address && (
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label }} numberOfLines={1}>{address}</Text>
+          )}
+          {!!statusText && (
+            <Text style={{ fontSize: 13, lineHeight: 18, color, marginTop: 2, fontVariant: ['tabular-nums'] }}>{statusText}</Text>
+          )}
         </View>
-        <Text style={{ fontSize: 13, color: LABEL }} numberOfLines={1}>{preview}</Text>
-        {shuttle && passengers.length > 1 && !!address && (
-          <Text style={{ fontSize: 12, color: LABEL, marginTop: 2 }} numberOfLines={1}>{address}</Text>
-        )}
-        {!!eta && <Text style={{ fontSize: 12, color: LABEL, marginTop: 4 }}>⏱ {eta}</Text>}
+        <ChevronRight />
       </View>
-
-      <ChevronRight />
     </TouchableOpacity>
   );
 }
 
 // ─── Route Detail Screen ──────────────────────────────────────────────────────
 export default function RouteDetailScreen() {
+  useScheme();
   const { routeId } = useLocalSearchParams<{ routeId: string }>();
   return <RouteDetailContent key={routeId} routeId={routeId} />;
 }
@@ -292,11 +320,11 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
 
   if (!route) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}>
-        <StatusBar barStyle="light-content" />
-        <Text style={{ color: LABEL, fontSize: 17 }}>Route not found</Text>
+      <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <StatusBar barStyle={C.statusBar} />
+        <Text style={{ color: C.label, fontSize: 17 }}>Route not found</Text>
         <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 16 }}>
-          <Text style={{ color: G, fontSize: 15 }}>← Go back</Text>
+          <Text style={{ color: C.text, fontSize: 17 }}>Go back</Text>
         </TouchableOpacity>
       </View>
     );
@@ -312,14 +340,19 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
   const visitGroups = groups.filter((g) => g.kind !== 'start' && g.kind !== 'end');
   const jobStops = allStops.filter((s) => !!s.job);
   const totalJobs = jobStops.length > 0 ? jobStops.length : allStops.length;
-  const completedJobs = (jobStops.length > 0 ? jobStops : allStops).filter(isStopFinished).length;
+  const countedStops = jobStops.length > 0 ? jobStops : allStops;
+  // Done means it happened. A no-show or a skipped stop is finished, but it is not done, so it is counted apart.
+  const completedJobs = countedStops.filter((s) => getStopProgress(s) === 'completed').length;
+  const notDoneJobs = countedStops.filter(isStopFinished).length - completedJobs;
   const totalStops = visitGroups.length;
   const pct = totalJobs > 0 ? Math.round((completedJobs / totalJobs) * 100) : 0;
+  const notDonePct = totalJobs > 0 ? Math.round((notDoneJobs / totalJobs) * 100) : 0;
 
   // Next visit to navigate to: the first group with anything still pending
   const nextGroup = visitGroups.find((g) => g.progress === 'pending' || g.progress === 'partial');
   const nextStop = nextGroup?.representative;
-  const canStart = route.assignment_status === 'pending' || route.assignment_status === 'acknowledged';
+  const missed = isRouteMissed(route);
+  const canStart = !missed && (route.assignment_status === 'pending' || route.assignment_status === 'acknowledged');
 
   function openStop(group: GroupedRouteStop) {
     router.push({
@@ -362,198 +395,165 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000', position: 'relative' }}>
-      <StatusBar barStyle="light-content" />
+    <View style={{ flex: 1, backgroundColor: C.bg, position: 'relative' }}>
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
 
-        {/* ── Header ── */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 0 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              activeOpacity={0.7}
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                backgroundColor: '#2C2C2E',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <BackArrow />
-            </TouchableOpacity>
-            <View style={{ flex: 1, flexShrink: 1 }}>
-              <Text style={{ fontSize: 20, fontWeight: '700', color: '#fff', letterSpacing: -0.5, lineHeight: 26 }} numberOfLines={2}>
-                {route.name ?? `Route #${route.route_id}`}
-              </Text>
-              {(route.leg || route.is_team_leader || route.vehicle) && (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-                  {(route.leg === 'GO' || route.leg === 'RETURN') && (
-                    <View style={{ backgroundColor: 'rgba(48,209,88,0.12)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: G }}>{route.leg}</Text>
-                    </View>
-                  )}
-                  {route.is_team_leader && (
-                    <View style={{ backgroundColor: 'rgba(10,132,255,0.15)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#0A84FF' }}>Team Leader</Text>
-                    </View>
-                  )}
-                  {!!route.vehicle && (
-                    <Text style={{ fontSize: 11, color: LABEL, alignSelf: 'center' }} numberOfLines={1}>
-                      {[route.vehicle.name, route.vehicle.license_plate, route.vehicle.capacity ? `${route.vehicle.capacity} seats` : null]
-                        .filter(Boolean)
-                        .join(' • ')}
-                    </Text>
-                  )}
-                </View>
-              )}
-            </View>
+        {/* ── Navigation bar: back on the left, tools on the right, nothing else ── */}
+        <View style={{ height: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <TouchableOpacity
+            onPress={() => router.back()}
+            activeOpacity={0.6}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            style={{ height: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+          >
+            <Ionicons name="chevron-back" size={24} color={C.text} />
+            <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text }}>Routes</Text>
+          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <TouchableOpacity
               onPress={openOnMap}
-              activeOpacity={0.7}
-              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#2C2C2E' }}
+              activeOpacity={0.6}
+              accessibilityRole="button"
+              accessibilityLabel="Show this route on the map"
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '600', color: G }}>Map</Text>
+              <Ionicons name="map-outline" size={22} color={C.text} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={toggleSearch}
               accessibilityRole="button"
               accessibilityLabel={isSearchOpen ? 'Close search' : 'Search jobs'}
               accessibilityState={{ expanded: isSearchOpen }}
-              activeOpacity={0.7}
-              hitSlop={8}
-              style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#2C2C2E', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+              activeOpacity={0.6}
+              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Ionicons name={isSearchOpen ? 'close' : 'search'} size={14} color={G} />
+              <Ionicons name={isSearchOpen ? 'close' : 'search'} size={22} color={C.text} />
             </TouchableOpacity>
           </View>
+        </View>
+
+        <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
+          {/* ── Title block ── */}
+          <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '700', color: C.text, letterSpacing: 0.36 }} numberOfLines={2}>
+            {route.name ?? `Route #${route.route_id}`}
+          </Text>
+          {(route.leg || route.is_team_leader || route.vehicle) && (
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 2 }} numberOfLines={1}>
+              {[
+                route.leg === 'GO' ? 'To work' : route.leg === 'RETURN' ? 'Return home' : null,
+                route.is_team_leader ? 'Team leader' : null,
+                route.vehicle?.name,
+                route.vehicle?.license_plate,
+                route.vehicle?.capacity ? `${route.vehicle.capacity} seats` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          )}
 
           {isSearchOpen && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: CARD, borderWidth: 1, borderColor: G, borderRadius: 12, paddingHorizontal: 12, marginBottom: 16 }}>
-              <Ionicons name="search" size={18} color={LABEL} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.fill, borderRadius: 10, paddingLeft: 8, marginTop: 14 }}>
+              <Ionicons name="search" size={17} color={C.label} />
               <TextInput
                 autoFocus
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="Name, ID, phone, address, notes…"
-                placeholderTextColor={LABEL}
+                placeholder="Name, phone, address or note"
+                placeholderTextColor={C.label}
                 accessibilityLabel="Search jobs in this route"
                 autoCorrect={false}
                 autoCapitalize="none"
                 returnKeyType="search"
                 onSubmitEditing={() => Keyboard.dismiss()}
-                selectionColor={G}
-                style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 12, color: '#fff', fontSize: 15 }}
+                selectionColor={C.text}
+                style={{ flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 8, color: C.text, fontSize: 17 }}
               />
               {!!searchQuery && (
                 <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button" accessibilityLabel="Clear search"
                   style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name="close-circle" size={20} color={LABEL} />
+                  <Ionicons name="close-circle" size={18} color={C.label} />
                 </TouchableOpacity>
               )}
             </View>
           )}
 
-          {/* ── Stats grid ── */}
-          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
-            {[
-              { label: shuttle ? 'Done' : 'Jobs', value: `${completedJobs}/${totalJobs}` },
-              { label: shuttle ? 'Stops' : 'Total Stops', value: `${totalStops}` },
-              { label: 'Distance', value: distanceMi },
-              { label: 'Time', value: durationLabel },
-            ].map((s) => (
-              <View
-                key={s.label}
-                style={{
-                  flex: 1,
-                  backgroundColor: CARD,
-                  borderRadius: 12,
-                  paddingVertical: 10,
-                  paddingHorizontal: 8,
-                  alignItems: 'center',
-                }}
-              >
-                <Text style={{ fontSize: 10, color: LABEL, marginBottom: 3 }}>{s.label}</Text>
-                <Text
-                  style={{
-                    fontSize: 15,
-                    fontWeight: '700',
-                    color: '#fff',
-                    fontFamily: 'monospace',
-                    textAlign: 'center',
-                  }}
-                >
-                  {s.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          {/* ── Progress bar ── */}
-          <View style={{ marginBottom: 14 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-              <Text style={{ fontSize: 12, color: LABEL }}>Route progress</Text>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: pct === 100 ? G : '#fff', fontFamily: 'monospace' }}>
-                {pct}%
+          {/* ── One line of facts and one thin bar, instead of four boxes ── */}
+          <View style={{ marginTop: 16, marginBottom: 18 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
+              <Text style={{ fontSize: 15, lineHeight: 20, color: C.text, fontVariant: ['tabular-nums'], flex: 1 }} numberOfLines={1}>
+                {completedJobs} of {totalJobs} done
+                {notDoneJobs > 0 ? ` · ${notDoneJobs} not completed` : ''}
+              </Text>
+              <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, fontVariant: ['tabular-nums'], flexShrink: 0, marginLeft: 12 }} numberOfLines={1}>
+                {[`${totalStops} stops`, distanceM > 0 ? distanceMi : null, durSec > 0 ? durationLabel : null].filter(Boolean).join(' · ')}
               </Text>
             </View>
-            <View style={{ height: 4, backgroundColor: '#2C2C2E', borderRadius: 99 }}>
-              <View
-                style={{
-                  height: '100%',
-                  width: `${pct}%`,
-                  backgroundColor: G,
-                  borderRadius: 99,
-                }}
-              />
+            <View
+              accessibilityRole="progressbar"
+              accessibilityValue={{ min: 0, max: 100, now: pct }}
+              style={{ height: 4, backgroundColor: C.surface, borderRadius: 2, flexDirection: 'row', overflow: 'hidden' }}
+            >
+              <View style={{ height: '100%', width: `${pct}%`, backgroundColor: C.green }} />
+              <View style={{ height: '100%', width: `${notDonePct}%`, backgroundColor: C.red }} />
             </View>
           </View>
 
-          {/* ── Start route after confirming the assigned vehicle ── */}
-          {canStart && (
+          {/* ── The one main action: start the route, then drive to the next stop ── */}
+          {missed && (
+            <View style={{ flexDirection: 'row', gap: 10, backgroundColor: C.card, borderRadius: 14, padding: 14, marginBottom: 20 }}>
+              <Ionicons name="alert-circle" size={20} color={C.red} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.text }}>This route was missed</Text>
+                <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 2 }}>
+                  Its day has passed and it was not started, so it cannot be started now. Ask your dispatcher to share it again for the right day.
+                </Text>
+              </View>
+            </View>
+          )}
+          {canStart ? (
             <TouchableOpacity
               onPress={() => requestStart(route)}
               disabled={isStarting}
               activeOpacity={0.85}
+              accessibilityRole="button"
               style={{
                 height: 50,
                 borderRadius: 14,
-                backgroundColor: G,
+                backgroundColor: C.text,
                 alignItems: 'center',
                 justifyContent: 'center',
-                marginBottom: 14,
+                marginBottom: 20,
                 opacity: isStarting ? 0.6 : 1,
               }}
             >
               {isStarting ? (
-                <ActivityIndicator size="small" color="#000" />
+                <ActivityIndicator size="small" color={C.onPrimary} />
               ) : (
-                <Text style={{ fontSize: 17, fontWeight: '700', color: '#000' }}>Start route</Text>
+                <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: C.onPrimary }}>Start route</Text>
               )}
             </TouchableOpacity>
-          )}
-
-          {/* ── Navigate to next stop CTA ── */}
-          {nextStop && (
+          ) : nextStop && !missed ? (
             <NavigateButton
+              variant="primary"
               onPress={() => handleNavigateTo(nextStop)}
-              label={`Navigate to Stop #${nextGroup?.displayNumber ?? '?'}`}
-              style={{ marginBottom: 14 }}
+              label={`Navigate to stop ${nextGroup?.displayNumber ?? ''}`.trim()}
+              style={{ marginBottom: 20 }}
             />
-          )}
+          ) : null}
         </View>
 
         {/* ── Dispatcher card ── */}
-        {/* <View style={{ marginHorizontal: 20, marginBottom: 12, backgroundColor: CARD, borderRadius: 14, padding: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        {/* <View style={{ marginHorizontal: 20, marginBottom: 12, backgroundColor: C.card, borderRadius: 14, padding: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View>
-            <Text style={{ fontSize: 11, color: LABEL, marginBottom: 2 }}>Dispatcher</Text>
-            <Text style={{ fontSize: 15, fontWeight: '600', color: '#fff' }}>Operations Team</Text>
+            <Text style={{ fontSize: 13, color: C.label, marginBottom: 2 }}>Dispatcher</Text>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: C.text }}>Operations Team</Text>
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[
-              { color: G, icon: <PhoneIcon color={G} /> },
-              { color: '#0A84FF', icon: <ChatIcon color="#0A84FF" /> },
+              { color: C.green, icon: <PhoneIcon color={C.green} /> },
+              { color: C.blue, icon: <ChatIcon color={C.blue} /> },
             ].map(({ color, icon }, i) => (
               <TouchableOpacity
                 key={i}
@@ -581,17 +581,17 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
-          <Text accessibilityLiveRegion="polite" style={{ fontSize: 11, color: LABEL, letterSpacing: 1, marginBottom: 8, paddingLeft: 4, fontFamily: 'monospace', fontWeight: '600' }}>
-            {isFiltering ? `MATCHING STOPS (${matchingStops}/${totalStops})` : `ALL STOPS (${totalStops})`}
+          <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, lineHeight: 18, color: C.label, marginBottom: 7, paddingLeft: 16, fontVariant: ['tabular-nums'] }}>
+            {isFiltering ? `${matchingStops} OF ${totalStops} STOPS MATCH` : 'STOPS'}
           </Text>
-          <View style={{ backgroundColor: CARD, borderRadius: 16, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: C.card, borderRadius: 16, overflow: 'hidden' }}>
             {filteredGroups.length === 0 && isFiltering && (
               <View style={{ padding: 24, alignItems: 'center', gap: 8 }}>
-                <Ionicons name="search-outline" size={28} color={LABEL} />
-                <Text style={{ color: '#fff', fontSize: 16, fontWeight: '600' }}>No matching stops</Text>
-                <Text style={{ color: LABEL, fontSize: 13, textAlign: 'center' }}>Try a different name, ID, phone number, address, or note.</Text>
+                <Ionicons name="search-outline" size={28} color={C.label} />
+                <Text style={{ color: C.text, fontSize: 16, fontWeight: '600' }}>No matching stops</Text>
+                <Text style={{ color: C.label, fontSize: 15, textAlign: 'center' }}>Try a different name, ID, phone number, address, or note.</Text>
                 <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 }}>
-                  <Text style={{ color: G, fontSize: 15, fontWeight: '600' }}>Clear search</Text>
+                  <Text style={{ color: C.text, fontSize: 17 }}>Clear search</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -602,6 +602,7 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
                     group={group}
                     isLast={i === filteredGroups.length - 1}
                     onNavigate={() => handleNavigateTo(group.representative)}
+                    started={route.assignment_status === 'in_progress' || route.assignment_status === 'completed'}
                   />
                 ) : (
                   <GroupRow

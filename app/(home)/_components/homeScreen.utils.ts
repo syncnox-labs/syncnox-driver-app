@@ -23,7 +23,8 @@ export function formatTime(value?: string | null): string {
   }
 
   if (Number.isNaN(d.getTime())) return '--:--';
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  // One clock style across Syncnox, the same as the dispatcher's screens: 3:08 AM.
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
 // ─────────────────────────────────────────────────────────────── //
