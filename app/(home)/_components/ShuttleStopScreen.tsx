@@ -104,8 +104,16 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
         changes.map((p) => ({ stopId: p.stopId, status: draft[p.stopId], noShowScope: 'this_leg' })),
       );
       router.back();
-    } catch {
-      Alert.alert('Error', 'Failed to update. Please try again.');
+    } catch (e: any) {
+      // The server says why (for example, the route was changed by the dispatcher). Show that, not a guess.
+      const reason = typeof e?.response?.data?.detail === 'string' ? e.response.data.detail : null;
+      const offline = !e?.response;
+      Alert.alert(
+        'Not saved',
+        reason ?? (offline
+          ? 'No connection. Nothing was recorded. Try again when you have signal.'
+          : 'The server did not accept this. Pull down on Routes to refresh, then try again.'),
+      );
     } finally {
       setIsSubmitting(false);
     }

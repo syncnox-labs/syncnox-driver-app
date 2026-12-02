@@ -64,7 +64,8 @@ export function useRouteSocket() {
       // Use the real driver ID from the auth store — backend validates it against the code
       const url = `${wsBase}/ws/driver/${driverId}?code=${encodeURIComponent(code)}`;
 
-      console.log(`[WS] Connecting to ${url}`);
+      // The address carries the driver's key, so it is never written to a log.
+      console.log('[WS] Connecting to the driver channel');
 
       try {
         const ws = new WebSocket(url);

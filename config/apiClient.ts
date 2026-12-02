@@ -8,6 +8,8 @@ export const API_BASE_URL = rawUrl;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
+  // On a weak signal a request must fail and say so, not hang with the driver waiting at a door.
+  timeout: 20000,
   headers: {
     "Content-Type": "application/json",
   },

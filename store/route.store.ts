@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { apiClient } from '@/config/apiClient';
+import { Alert } from '@/utils/alert';
 import { useAuthStore } from '@/store/auth.store';
 import {
   AssignedRoute,
@@ -212,6 +213,18 @@ export const useRouteStore = create<RouteState>((set, get) => ({
     } catch (e: any) {
       if (revision !== routesFetchRevision || useAuthStore.getState().activationCode !== activationCode) return;
       const is404 = e?.response?.status === 404;
+      // The server answers an unknown or replaced key with 404 and this text. That is not "no routes":
+      // the key no longer works, so the phone signs out and says why.
+      const detail = String(e?.response?.data?.detail ?? '');
+      if (e?.response?.status === 401 || (is404 && /activation code/i.test(detail))) {
+        Alert.alert(
+          'This key no longer works',
+          'Your dispatcher changed or removed the key for this phone. Ask them for the new key, then sign in again.',
+          [{ text: 'OK' }],
+        );
+        void useAuthStore.getState().logout();
+        return;
+      }
       set({
         isLoading: false,
         error: is404 ? null : 'Failed to load routes',
