@@ -25,13 +25,13 @@ import {
 import { formatTime } from '../_components/homeScreen.utils';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#30D158';
-const CARD = '#1C1C1E';
-const LABEL = '#8E8E93';
+const G = '#5EC299';
+const CARD = '#131A16';
+const LABEL = '#9AA6A0';
 const SEP = 'rgba(255,255,255,0.08)';
-const AMBER = '#FF9F0A';
-const RED = '#FF453A';
-const BLUE = '#0A84FF';
+const AMBER = '#F2B84B';
+const RED = '#F2726E';
+const BLUE = '#7DB5FF';
 
 function localIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -43,7 +43,7 @@ function localIsoDate(d: Date): string {
 function ChevronRight() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M6 4l4 4-4 4" stroke="#3A3A3C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 4l4 4-4 4" stroke="#2A3530" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -112,13 +112,13 @@ export default function TimelineScreen() {
   const failedCount = doneItems.filter(({ stop }) => getStopProgress(stop) === 'failed').length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <View style={{ flex: 1, backgroundColor: '#04120B' }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* ── Header ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 20 }}>
-          <Text style={{ fontSize: 13, color: LABEL, marginBottom: 2 }}>{dateLabel}</Text>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: '#fff', letterSpacing: -1, lineHeight: 40 }}>
+          <Text style={{ fontSize: 15, color: LABEL, marginBottom: 2 }}>{dateLabel}</Text>
+          <Text style={{ fontSize: 34, fontWeight: '700', color: '#F2F5F3', letterSpacing: -1, lineHeight: 40 }}>
             Timeline
           </Text>
         </View>
@@ -129,10 +129,10 @@ export default function TimelineScreen() {
             {[
               { label: 'Completed', value: `${completedCount}`, color: G },
               { label: isShuttle ? 'No-shows' : 'Failed', value: `${failedCount}`, color: failedCount > 0 ? RED : LABEL },
-              { label: 'Remaining', value: `${Math.max(0, totalStops - doneItems.length)}`, color: '#fff' },
+              { label: 'Remaining', value: `${Math.max(0, totalStops - doneItems.length)}`, color: '#F2F5F3' },
             ].map((s) => (
               <View key={s.label} style={{ flex: 1, backgroundColor: CARD, borderRadius: 14, padding: 12 }}>
-                <Text style={{ fontSize: 10, color: LABEL, marginBottom: 4 }}>{s.label}</Text>
+                <Text style={{ fontSize: 12, color: LABEL, marginBottom: 4 }}>{s.label}</Text>
                 <Text style={{ fontSize: 20, fontWeight: '700', color: s.color, letterSpacing: -0.5 }}>
                   {s.value}
                 </Text>
@@ -152,7 +152,7 @@ export default function TimelineScreen() {
               <Text style={{ fontSize: 17, color: LABEL, marginBottom: 6 }}>
                 {isShuttle ? 'No activity yet' : 'No deliveries yet'}
               </Text>
-              <Text style={{ fontSize: 13, color: '#3A3A3C', textAlign: 'center' }}>
+              <Text style={{ fontSize: 15, color: '#2A3530', textAlign: 'center' }}>
                 {isShuttle
                   ? 'Passenger boardings and drop-offs will appear here as you progress through your trips.'
                   : 'Completed stops will appear here as you progress through your route.'}
@@ -220,7 +220,7 @@ export default function TimelineScreen() {
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Text
-                          style={{ fontSize: 15, fontWeight: '600', color: '#fff', flexShrink: 1 }}
+                          style={{ fontSize: 15, fontWeight: '600', color: '#F2F5F3', flexShrink: 1 }}
                           numberOfLines={1}
                         >
                           {name}
@@ -228,13 +228,13 @@ export default function TimelineScreen() {
                         {legLabel && (
                           <View
                             style={{
-                              backgroundColor: legLabel === 'GO' ? 'rgba(48,209,88,0.14)' : 'rgba(10,132,255,0.16)',
+                              backgroundColor: legLabel === 'GO' ? 'rgba(94,194,153,0.14)' : 'rgba(125,181,255,0.16)',
                               paddingHorizontal: 6,
                               paddingVertical: 1,
                               borderRadius: 4,
                             }}
                           >
-                            <Text style={{ fontSize: 9, fontWeight: '700', color: legLabel === 'GO' ? G : BLUE }}>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: legLabel === 'GO' ? G : BLUE }}>
                               {legLabel}
                             </Text>
                           </View>
@@ -242,12 +242,12 @@ export default function TimelineScreen() {
                       </View>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 }}>
                         {timeStr ? (
-                          <Text style={{ fontSize: 13, color: LABEL }}>
+                          <Text style={{ fontSize: 15, color: LABEL }}>
                             {timeStr}
                           </Text>
                         ) : null}
                         {address ? (
-                          <Text style={{ fontSize: 13, color: '#3A3A3C', flex: 1 }} numberOfLines={1}>
+                          <Text style={{ fontSize: 15, color: '#2A3530', flex: 1 }} numberOfLines={1}>
                             · {address}
                           </Text>
                         ) : null}
@@ -258,7 +258,7 @@ export default function TimelineScreen() {
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <Text
                         style={{
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: '600',
                           color: sColor,
                         }}
@@ -276,12 +276,12 @@ export default function TimelineScreen() {
           {/* Summary footer */}
           {doneItems.length > 0 && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, paddingHorizontal: 4 }}>
-              <Text style={{ fontSize: 13, color: LABEL }}>
+              <Text style={{ fontSize: 15, color: LABEL }}>
                 {doneItems.length} {isShuttle ? (doneItems.length === 1 ? 'action' : 'actions') : (doneItems.length === 1 ? 'stop' : 'stops')} · {completedCount} {isShuttle ? 'completed' : 'delivered'}
               </Text>
               <Text
                 style={{
-                  fontSize: 13,
+                  fontSize: 15,
                   fontWeight: '600',
                   color: doneItems.length === totalStops ? G : completedCount > 0 ? AMBER : LABEL,
                 }}

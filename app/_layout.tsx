@@ -4,6 +4,9 @@ import { useEffect } from "react";
 import { useAuthStore } from "@/store/auth.store";
 import { useRouteReminders } from "@/hooks/useRouteReminders";
 import { View, StatusBar, LogBox } from "react-native";
+
+/** True in a browser. Checked without Platform so the layout also loads in the test harness. */
+const IS_WEB = typeof document !== "undefined";
 import AlertHost from "@/components/ui/AlertHost";
 
 import { ActivityIndicator, PaperProvider, MD3DarkTheme } from "react-native-paper";
@@ -17,14 +20,14 @@ const syncnoxTheme = {
   ...MD3DarkTheme,
   colors: {
     ...MD3DarkTheme.colors,
-    primary: "#30D158",
-    secondary: "#1C1C1E",
-    background: "#000000",
-    surface: "#1C1C1E",
-    onPrimary: "#FFFFFF",
-    onBackground: "#FFFFFF",
-    onSurface: "#FFFFFF",
-    error: "#FF453A",
+    primary: "#5EC299",
+    secondary: "#131A16",
+    background: "#0A0E0C",
+    surface: "#131A16",
+    onPrimary: "#04120B",
+    onBackground: "#F2F5F3",
+    onSurface: "#F2F5F3",
+    error: "#F2726E",
   },
 };
 
@@ -44,7 +47,7 @@ export default function RootLayout() {
     return (
       <PaperProvider theme={syncnoxTheme}>
         <View className="flex-1 bg-bg-deep items-center justify-center">
-          <ActivityIndicator color="#30D158" size="large" />
+          <ActivityIndicator color="#5EC299" size="large" />
         </View>
       </PaperProvider>
     );
@@ -54,11 +57,14 @@ export default function RootLayout() {
     <PaperProvider theme={syncnoxTheme}>
       <AlertHost />
       <StatusBar barStyle="light-content" />
+      {/* In a browser the app is a phone-width column, centered, instead of stretching across a laptop. */}
+      <View style={{ flex: 1, backgroundColor: "#050706", alignItems: "center" }}>
+      <View style={{ flex: 1, width: "100%", maxWidth: IS_WEB ? 480 : undefined, backgroundColor: "#0A0E0C" }}>
       <Stack
         screenOptions={{
           headerShown: false,
           animation: "slide_from_right",
-          contentStyle: { backgroundColor: "#000000" },
+          contentStyle: { backgroundColor: "#0A0E0C" },
         }}
       >
         <Stack.Screen name="index" options={{ animation: "fade" }} />
@@ -70,6 +76,8 @@ export default function RootLayout() {
           <Stack.Screen name="(home)" options={{ animation: "fade" }} />
         </Stack.Protected>
       </Stack>
+      </View>
+      </View>
     </PaperProvider>
   );
 }

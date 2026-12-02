@@ -14,7 +14,7 @@ import { useAuthStore } from "@/store/auth.store";
 import SyncnoxMark from "@/components/SyncnoxMark";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#30D158';
+const G = '#5EC299';
 
 // ─── Logo Mark ────────────────────────────────────────────────────────────────
 function LogoMark() {
@@ -146,7 +146,6 @@ export default function LoginScreen() {
     setLoading(true);
     setError('');
     try {
-      await new Promise((r) => setTimeout(r, 800));
       const res = await login();
       if (!res.success) {
         setError(res.error || 'That key was not accepted. Check it, or ask your dispatcher for a new one.');
@@ -159,7 +158,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
+    <View style={{ flex: 1, backgroundColor: '#0A0E0C' }}>
       <StatusBar barStyle="light-content" />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -171,19 +170,24 @@ export default function LoginScreen() {
             {/* ── Main content (Centered Vertically and Horizontally) ── */}
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', width: '100%', paddingVertical: 20 }}>
               {/* Logo + headline (Center Aligned) */}
-              <View style={{ alignItems: 'center', marginBottom: 32, width: '100%' }}>
+              <View style={{ alignItems: 'center', marginBottom: 28, width: '100%', maxWidth: 400 }}>
                 <LogoMark />
                 <Text
+                  accessibilityRole="header"
                   style={{
-                    fontSize: 32,
-                    fontWeight: '700',
-                    color: '#ffffff',
-                    letterSpacing: -0.5,
+                    fontSize: 30,
+                    lineHeight: 36,
+                    fontWeight: '800',
+                    color: '#F2F5F3',
+                    letterSpacing: -0.8,
                     textAlign: 'center',
-                    marginBottom: 8,
+                    marginBottom: 10,
                   }}
                 >
-                  Syncnox Driver
+                  Enter your activation key
+                </Text>
+                <Text style={{ fontSize: 17, lineHeight: 24, color: '#9AA6A0', textAlign: 'center' }}>
+                  12 characters, from your dispatcher. You only do this once on this phone.
                 </Text>
               </View>
 
@@ -194,7 +198,7 @@ export default function LoginScreen() {
 
                 {/* Error */}
                 {!!error && (
-                  <Text style={{ fontSize: 13, color: '#FF453A', marginBottom: 12, textAlign: 'center' }}>
+                  <Text style={{ fontSize: 15, color: '#F2726E', marginBottom: 12, textAlign: 'center' }}>
                     {error}
                   </Text>
                 )}
@@ -202,30 +206,27 @@ export default function LoginScreen() {
                 {/* Activate button */}
                 <TouchableOpacity
                   onPress={handleActivate}
-                  disabled={loading}
+                  disabled={loading || !code.trim()}
                   activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: loading || !code.trim() }}
                   style={{
                     height: 56,
-                    borderRadius: 14,
-                    backgroundColor: loading ? '#3A3A3C' : G,
+                    borderRadius: 16,
+                    backgroundColor: loading || !code.trim() ? '#1B2420' : G,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    shadowColor: loading ? 'transparent' : G,
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.4,
-                    shadowRadius: 12,
-                    elevation: loading ? 0 : 8,
                   }}
                 >
                   <Text
                     style={{
                       fontSize: 17,
                       fontWeight: '700',
-                      color: loading ? '#8E8E93' : '#000',
+                      color: loading || !code.trim() ? '#6F7B75' : '#04120B',
                       letterSpacing: -0.2,
                     }}
                   >
-                    {loading ? 'Activating…' : 'Activate Device'}
+                    {loading ? 'Checking the key…' : 'Activate this phone'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -235,10 +236,9 @@ export default function LoginScreen() {
             <View style={{ paddingBottom: 16, width: '100%', gap: 16, alignItems: 'center' }}>
               <View style={{ width: '100%', height: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} />
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 13, color: '#8E8E93' }}>Need a key?</Text>
-                <TouchableOpacity activeOpacity={0.7}>
-                  <Text style={{ fontSize: 13, color: G, fontWeight: '600' }}>Contact Dispatcher →</Text>
-                </TouchableOpacity>
+                <Text style={{ fontSize: 15, color: '#9AA6A0', textAlign: 'center' }}>
+                  No key? Ask your dispatcher to send you one.
+                </Text>
               </View>
             </View>
           </ScrollView>

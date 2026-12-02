@@ -32,10 +32,10 @@ import { formatTime } from './homeScreen.utils';
 type Choice = 'completed' | 'failed' | 'pending';
 
 const COLORS = {
-  completed: '#30D158',
-  failed: '#FF453A',
-  pending: '#FF9F0A',
-  skipped: '#8E8E93',
+  completed: '#5EC299',
+  failed: '#F2726E',
+  pending: '#F2B84B',
+  skipped: '#9AA6A0',
 };
 
 interface Props {
@@ -147,18 +147,18 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '600' }} numberOfLines={1}>
+            <Text style={{ color: '#F2F5F3', fontSize: 17, fontWeight: '600' }} numberOfLines={1}>
               {p.name}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
               {p.isTeamLeader && (
-                <Text style={{ color: '#30D158', fontSize: 11, fontWeight: '700' }}>Team Leader (You)</Text>
+                <Text style={{ color: '#5EC299', fontSize: 13, fontWeight: '700' }}>Team Leader (You)</Text>
               )}
               {!!p.candidateId && (
-                <Text style={{ color: '#8E8E93', fontSize: 11 }}>ID {p.candidateId}</Text>
+                <Text style={{ color: '#9AA6A0', fontSize: 13 }}>ID {p.candidateId}</Text>
               )}
               {!!p.pickupTime && (
-                <Text style={{ color: '#8E8E93', fontSize: 11 }}>{formatTime(p.pickupTime)}</Text>
+                <Text style={{ color: '#9AA6A0', fontSize: 13 }}>{formatTime(p.pickupTime)}</Text>
               )}
             </View>
           </View>
@@ -171,13 +171,13 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                 width: 48,
                 height: 48,
                 borderRadius: 24,
-                backgroundColor: 'rgba(59,130,246,0.12)',
+                backgroundColor: 'rgba(125,181,255,0.12)',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
               activeOpacity={0.7}
             >
-              <Ionicons name="call" size={20} color="#60A5FA" />
+              <Ionicons name="call" size={20} color="#7DB5FF" />
             </TouchableOpacity>
           )}
         </View>
@@ -264,11 +264,11 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
             }}
             activeOpacity={0.7}
           >
-            <Ionicons name="arrow-back" size={18} color="#30D158" />
+            <Ionicons name="arrow-back" size={18} color="#5EC299" />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>{kindLabel}</Text>
-            <Text style={{ color: '#8E8E93', fontSize: 12 }} numberOfLines={1}>
+            <Text style={{ color: '#F2F5F3', fontSize: 17, fontWeight: '700' }}>{kindLabel}</Text>
+            <Text style={{ color: '#9AA6A0', fontSize: 14 }} numberOfLines={1}>
               {route.leg ? `${route.leg} • ` : ''}
               {route.name ?? `Route #${route.route_id}`}
             </Text>
@@ -279,19 +279,19 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
           <View
             style={{
               margin: 16,
-              backgroundColor: '#1C1C1E',
+              backgroundColor: '#131A16',
               borderRadius: 16,
               padding: 16,
               borderWidth: 1,
-              borderColor: 'rgba(48,209,88,0.1)',
+              borderColor: 'rgba(94,194,153,0.1)',
             }}
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800' }}>
+              <Text style={{ color: '#F2F5F3', fontSize: 18, fontWeight: '800' }}>
                 {passengers.length} {passengers.length === 1 ? 'passenger' : 'passengers'}
               </Text>
               {!!first.planned_arrival_time && (
-                <Text style={{ color: '#30D158', fontSize: 14, fontWeight: '700' }}>
+                <Text style={{ color: '#5EC299', fontSize: 14, fontWeight: '700' }}>
                   {formatTime(first.planned_arrival_time)}
                 </Text>
               )}
@@ -300,7 +300,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               <Text style={{ color: '#E5ECE9', fontSize: 14, lineHeight: 20, marginTop: 8 }}>{address}</Text>
             )}
             {!!waiting && (
-              <Text style={{ color: '#FF9F0A', fontSize: 12, fontWeight: '600', marginTop: 8 }}>
+              <Text style={{ color: '#F2B84B', fontSize: 14, fontWeight: '600', marginTop: 8 }}>
                 ⏱ Scheduled wait: {waiting} (
                 {first.waiting_position === 'right' ? 'at the next stop' : 'at this stop'})
               </Text>
@@ -312,7 +312,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
             <Text
               style={{
                 color: 'rgba(229,236,233,0.35)',
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: '700',
                 letterSpacing: 1.5,
                 marginBottom: 10,
@@ -335,18 +335,18 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                   borderRadius: 12,
                   marginBottom: 10,
                   borderWidth: 1,
-                  borderColor: allDone ? 'rgba(255,255,255,0.12)' : '#30D158',
-                  backgroundColor: allDone ? 'transparent' : 'rgba(48,209,88,0.14)',
+                  borderColor: allDone ? 'rgba(255,255,255,0.12)' : '#5EC299',
+                  backgroundColor: allDone ? 'transparent' : 'rgba(94,194,153,0.14)',
                 }}
               >
-                <Text style={{ color: allDone ? '#C7C7CC' : '#30D158', fontSize: 16, fontWeight: '800' }}>
+                <Text style={{ color: allDone ? '#C7C7CC' : '#5EC299', fontSize: 16, fontWeight: '800' }}>
                   {allDone ? 'Clear all' : `All ${open.length} ${doneLabel.toLowerCase()}`}
                 </Text>
               </TouchableOpacity>
             )}
             <View
               style={{
-                backgroundColor: '#1C1C1E',
+                backgroundColor: '#131A16',
                 borderRadius: 16,
                 paddingHorizontal: 14,
                 borderWidth: 1,
@@ -361,12 +361,12 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
 
           {passengers.some((p) => !!p.notes) && (
             <View style={{ marginHorizontal: 16, marginTop: 16 }}>
-              <Text style={{ color: 'rgba(229,236,233,0.35)', fontSize: 10, fontWeight: '700', letterSpacing: 1.5, marginBottom: 10 }}>
+              <Text style={{ color: 'rgba(229,236,233,0.35)', fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginBottom: 10 }}>
                 NOTES
               </Text>
-              <View style={{ backgroundColor: '#1C1C1E', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+              <View style={{ backgroundColor: '#131A16', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
                 {passengers.filter((p) => !!p.notes).map((p) => (
-                  <Text key={p.stopId} style={{ color: 'rgba(229,236,233,0.7)', fontSize: 13, lineHeight: 19, marginBottom: 4 }}>
+                  <Text key={p.stopId} style={{ color: 'rgba(229,236,233,0.7)', fontSize: 15, lineHeight: 19, marginBottom: 4 }}>
                     {p.name}: {p.notes}
                   </Text>
                 ))}
@@ -384,16 +384,16 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               paddingVertical: 15,
               borderRadius: 14,
               alignItems: 'center',
-              backgroundColor: changes.length === 0 ? 'rgba(255,255,255,0.06)' : '#30D158',
+              backgroundColor: changes.length === 0 ? 'rgba(255,255,255,0.06)' : '#5EC299',
               opacity: isSubmitting ? 0.6 : 1,
             }}
           >
             {isSubmitting ? (
-              <ActivityIndicator size="small" color="#000" />
+              <ActivityIndicator size="small" color="#04120B" />
             ) : (
               <Text
                 style={{
-                  color: changes.length === 0 ? '#8E8E93' : '#000',
+                  color: changes.length === 0 ? '#9AA6A0' : '#04120B',
                   fontSize: 15,
                   fontWeight: '800',
                 }}
@@ -403,7 +403,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
             )}
           </TouchableOpacity>
           {changes.length > 0 && counts.pending > 0 && (
-            <Text style={{ color: '#FF9F0A', fontSize: 14, textAlign: 'center', marginTop: 10, marginHorizontal: 16 }}>
+            <Text style={{ color: '#F2B84B', fontSize: 14, textAlign: 'center', marginTop: 10, marginHorizontal: 16 }}>
               {counts.pending} {counts.pending === 1 ? 'passenger is' : 'passengers are'} not recorded yet.
             </Text>
           )}

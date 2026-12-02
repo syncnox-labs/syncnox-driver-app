@@ -33,12 +33,12 @@ export default function PrimaryButton({
       loading={loading}
       style={[
         {
-          borderRadius: 12,
+          borderRadius: 16,
           height: 56,
           justifyContent: 'center',
         },
         variant === 'outline' && {
-          borderColor: '#30D158',
+          borderColor: '#5EC299',
           borderWidth: 1.5,
         },
         style,
@@ -48,10 +48,10 @@ export default function PrimaryButton({
         fontSize: 17,
         fontWeight: '700',
         letterSpacing: -0.2,
-        color: variant === 'filled' ? '#000000' : '#30D158',
+        color: variant === 'filled' ? '#0A0E0C' : '#5EC299',
       }}
-      buttonColor={variant === 'filled' ? '#30D158' : 'transparent'}
-      rippleColor="rgba(48,209,88,0.25)"
+      buttonColor={variant === 'filled' ? '#5EC299' : 'transparent'}
+      rippleColor="rgba(94,194,153,0.25)"
     >
       {label}
     </PaperButton>

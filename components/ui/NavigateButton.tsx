@@ -27,9 +27,9 @@ const styles = StyleSheet.create({
   button: {
     minHeight: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(48,209,88,0.1)',
+    backgroundColor: 'rgba(94,194,153,0.1)',
     borderWidth: 1.5,
-    borderColor: 'rgba(48,209,88,0.25)',
+    borderColor: 'rgba(94,194,153,0.25)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

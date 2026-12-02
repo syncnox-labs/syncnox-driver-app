@@ -42,7 +42,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
         <MaterialCommunityIcons
           name={kind === "dropoff" ? "map-marker-check" : "account-arrow-up"}
           size={24}
-          color="#30D158"
+          color="#5EC299"
         />
       );
     }
@@ -52,7 +52,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
           <MaterialCommunityIcons
             name="package-variant-minus"
             size={24}
-            color="#30D158"
+            color="#5EC299"
           />
         );
       case "service":
@@ -60,12 +60,12 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
           <MaterialCommunityIcons
             name="wrench-clock"
             size={22}
-            color="#30D158"
+            color="#5EC299"
           />
         );
       default:
         return (
-          <MaterialCommunityIcons name="truck-fast" size={24} color="#30D158" />
+          <MaterialCommunityIcons name="truck-fast" size={24} color="#5EC299" />
         );
     }
   };
@@ -73,12 +73,12 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
   // Color Mapping
   const dotColor =
     stopStatus === "completed"
-      ? "#30D158"
+      ? "#5EC299"
       : stopStatus === "failed"
-        ? "#FF453A"
+        ? "#F2726E"
         : stopStatus === "skipped"
-          ? "#8E8E93"
-          : "#FF9F0A";
+          ? "#9AA6A0"
+          : "#F2B84B";
 
   const completedTime = (stop.actual_departure_time || stop.job?.completed_at)
     ? formatTime(stop.actual_departure_time || stop.job?.completed_at)
@@ -106,8 +106,8 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
       <View
         className="flex-row px-5 py-4.5 rounded-2xl border border-white/[0.08] shadow-md"
         style={{
-          backgroundColor: "#1C1C1E",
-          shadowColor: "#000000",
+          backgroundColor: "#131A16",
+          shadowColor: "#0A0E0C",
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.3,
           shadowRadius: 6,
@@ -118,7 +118,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
         {/* Left Column: Job Icon inside a circle */}
         <View
           className="w-12 h-12 rounded-full items-center justify-center mr-4.5 flex-shrink-0"
-          style={{ backgroundColor: "rgba(48, 209, 88, 0.08)" }}
+          style={{ backgroundColor: "rgba(94,194,153, 0.08)" }}
         >
           {getIcon()}
         </View>
@@ -133,7 +133,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
             >
               {titleLabel} — {timeLabel}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color="#30D158" />
+            <Ionicons name="chevron-forward" size={18} color="#5EC299" />
           </View>
 
           {/* Middle Row: Address */}

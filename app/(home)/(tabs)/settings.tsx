@@ -26,7 +26,7 @@ import { navigationLabels, usePreferencesStore } from "@/store/preferences.store
 function SectionHeader({ title }: { title: string }) {
   return (
     <Text
-      className="text-[10px] font-bold tracking-widest px-5 mt-6 mb-2 uppercase"
+      className="text-[12px] font-bold tracking-widest px-5 mt-6 mb-2 uppercase"
       style={{ color: "rgba(229,236,233,0.3)" }}
     >
       {title}
@@ -54,18 +54,18 @@ function SettingRow({
   const content = (
     <View
       className="flex-row items-center justify-between py-4 px-5 border-b border-white/[0.05]"
-      style={{ backgroundColor: "#1C1C1E" }}
+      style={{ backgroundColor: "#131A16" }}
     >
       <View className="flex-row items-center gap-3.5">
         <Ionicons
           name={icon}
           size={18}
-          color={isDestructive ? "#FF453A" : "#30D158"}
+          color={isDestructive ? "#F2726E" : "#5EC299"}
         />
         <Text
           className="text-[15px] font-medium"
           style={{
-            color: isDestructive ? "#FF453A" : "#FFFFFF",
+            color: isDestructive ? "#F2726E" : "#F2F5F3",
           }}
         >
           {label}
@@ -78,7 +78,7 @@ function SettingRow({
         )}
         {rightElement}
         {onPress && !rightElement && (
-          <Ionicons name="chevron-forward" size={16} color="#30D158" />
+          <Ionicons name="chevron-forward" size={16} color="#5EC299" />
         )}
       </View>
     </View>
@@ -194,9 +194,9 @@ export default function SettingsTabScreen() {
           <View
             className="mx-5 mt-4 p-5 rounded-2xl flex-row items-center gap-4 border"
             style={{
-              backgroundColor: "#1C1C1E",
-              borderColor: "rgba(48, 209, 88, 0.15)",
-              shadowColor: "#000",
+              backgroundColor: "#131A16",
+              borderColor: "rgba(94,194,153, 0.15)",
+              shadowColor: "#04120B",
               shadowOffset: { width: 0, height: 4 },
               shadowOpacity: 0.3,
               shadowRadius: 8,
@@ -207,11 +207,11 @@ export default function SettingsTabScreen() {
             <View
               className="w-14 h-14 rounded-full items-center justify-center border-2"
               style={{
-                backgroundColor: "rgba(48, 209, 88, 0.08)",
-                borderColor: "rgba(48, 209, 88, 0.4)",
+                backgroundColor: "rgba(94,194,153, 0.08)",
+                borderColor: "rgba(94,194,153, 0.4)",
               }}
             >
-              <Text className="text-xl font-bold tracking-wider" style={{ color: "#30D158" }}>
+              <Text className="text-xl font-bold tracking-wider" style={{ color: "#5EC299" }}>
                 {driverName ? driverName.split(' ').map(n => n[0]).join('').toUpperCase() : "D"}
               </Text>
             </View>
@@ -226,7 +226,7 @@ export default function SettingsTabScreen() {
                 {/* Driver ID badge */}
                 {driverId && (
                   <Text
-                    className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-md"
+                    className="text-[12px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-md"
                     style={{
                       color: "rgba(229, 236, 233, 0.5)",
                       backgroundColor: "rgba(255, 255, 255, 0.05)",
@@ -248,9 +248,9 @@ export default function SettingsTabScreen() {
               <Switch
                 value={useCircleMarkers}
                 onValueChange={setUseCircleMarkers}
-                trackColor={{ false: "#1c1c1e", true: "rgba(48,209,88,0.3)" }}
-                thumbColor={useCircleMarkers ? "#30D158" : "#9ca3af"}
-                ios_backgroundColor="#1c1c1e"
+                trackColor={{ false: "#131A16", true: "rgba(94,194,153,0.3)" }}
+                thumbColor={useCircleMarkers ? "#5EC299" : "#9ca3af"}
+                ios_backgroundColor="#131A16"
               />
             }
           /> */}

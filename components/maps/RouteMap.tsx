@@ -25,10 +25,10 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
     >
       {coordinates.length > 1 && (
         <>
-          <Polyline coordinates={coordinates} strokeColor="rgba(48,209,88,0.15)" strokeWidth={10} />
+          <Polyline coordinates={coordinates} strokeColor="rgba(94,194,153,0.15)" strokeWidth={10} />
           <Polyline
             coordinates={coordinates}
-            strokeColor="#30D158"
+            strokeColor="#5EC299"
             strokeWidth={3.5}
             lineDashPattern={Platform.OS === 'android' ? [12, 6] : undefined}
           />

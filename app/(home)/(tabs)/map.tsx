@@ -7,6 +7,7 @@ import {
   Text,
   TouchableOpacity,
   Dimensions,
+  Platform,
   ActivityIndicator,
   FlatList,
 } from "react-native";
@@ -33,7 +34,8 @@ import {
 } from "@/utils/shuttleRoute.utils";
 import { formatTime } from "../_components/homeScreen.utils";
 
-const { width } = Dimensions.get("window");
+// In a browser the app is a phone-width column (see app/_layout.tsx), so cards must not use the full window.
+const width = Math.min(Dimensions.get("window").width, Platform.OS === "web" ? 480 : Infinity);
 
 // ─────────────────────────────────────────────
 // Pure teardrop map pin — extracted into its own
@@ -150,7 +152,7 @@ const PureMarkerPin = React.memo(
     const cy = r;
 
     const shadowColor =
-      mStyle.bg === "#FFFFFF" ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.25)";
+      mStyle.bg === "#F2F5F3" ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.25)";
 
     return (
       <Svg width={size} height={totalH} viewBox={`0 0 ${size} ${totalH}`}>
@@ -461,9 +463,9 @@ export default function MapTabScreen() {
 
     if (isTerminal) {
       return {
-        bg: isSelected ? "#30D158" : "#4A5568",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
+        bg: isSelected ? "#5EC299" : "#4A5568",
+        border: "#F2F5F3",
+        text: isSelected ? "#0A0E0C" : "#F2F5F3",
         size: isSelected ? 38 : 32,
         icon: "home" as const,
         iconSize: isSelected ? 16 : 13,
@@ -472,9 +474,9 @@ export default function MapTabScreen() {
     }
     if (group.progress === "completed") {
       return {
-        bg: isSelected ? "#30D158" : "#FFFFFF",
-        border: isSelected ? "#FFFFFF" : "#30D158",
-        text: "#000000",
+        bg: isSelected ? "#5EC299" : "#F2F5F3",
+        border: isSelected ? "#F2F5F3" : "#5EC299",
+        text: "#0A0E0C",
         size: isSelected ? 38 : 32,
         icon: undefined,
         iconSize: 0,
@@ -483,9 +485,9 @@ export default function MapTabScreen() {
     }
     if (group.progress === "failed") {
       return {
-        bg: isSelected ? "#30D158" : "#FF453A",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
+        bg: isSelected ? "#5EC299" : "#F2726E",
+        border: "#F2F5F3",
+        text: isSelected ? "#0A0E0C" : "#F2F5F3",
         size: isSelected ? 38 : 32,
         icon: undefined,
         iconSize: 0,
@@ -494,9 +496,9 @@ export default function MapTabScreen() {
     }
     if (group.progress === "skipped") {
       return {
-        bg: isSelected ? "#30D158" : "#636366",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
+        bg: isSelected ? "#5EC299" : "#636366",
+        border: "#F2F5F3",
+        text: isSelected ? "#0A0E0C" : "#F2F5F3",
         size: isSelected ? 38 : 32,
         icon: undefined,
         iconSize: 0,
@@ -505,9 +507,9 @@ export default function MapTabScreen() {
     }
     // pending / partial
     return {
-      bg: isSelected ? "#30D158" : "#FF9F0A",
-      border: "#FFFFFF",
-      text: isSelected ? "#000000" : "#FFFFFF",
+      bg: isSelected ? "#5EC299" : "#F2B84B",
+      border: "#F2F5F3",
+      text: isSelected ? "#0A0E0C" : "#F2F5F3",
       size: isSelected ? 38 : 32,
       icon: undefined,
       iconSize: 0,
@@ -520,7 +522,7 @@ export default function MapTabScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#000",
+          backgroundColor: "#04120B",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -530,19 +532,19 @@ export default function MapTabScreen() {
             width: 56,
             height: 56,
             borderRadius: 16,
-            backgroundColor: "rgba(48,209,88,0.08)",
+            backgroundColor: "rgba(94,194,153,0.08)",
             alignItems: "center",
             justifyContent: "center",
             marginBottom: 16,
           }}
         >
-          <Ionicons name="map" size={24} color="#30D158" />
+          <Ionicons name="map" size={24} color="#5EC299" />
         </View>
-        <ActivityIndicator color="#30D158" size="small" />
+        <ActivityIndicator color="#5EC299" size="small" />
         <Text
           style={{
-            color: "#8E8E93",
-            fontSize: 13,
+            color: "#9AA6A0",
+            fontSize: 15,
             marginTop: 12,
           }}
         >
@@ -576,8 +578,8 @@ export default function MapTabScreen() {
     const statusConfig = (() => {
       if (isTerminal) {
         return {
-          color: "#30D158",
-          bg: "rgba(48,209,88,0.1)",
+          color: "#5EC299",
+          bg: "rgba(94,194,153,0.1)",
           label: group.kind === "start" ? "START" : "END",
           icon: "flag" as const,
         };
@@ -585,36 +587,36 @@ export default function MapTabScreen() {
       switch (group.progress) {
         case "completed":
           return {
-            color: "#30D158",
-            bg: "rgba(48,209,88,0.1)",
+            color: "#5EC299",
+            bg: "rgba(94,194,153,0.1)",
             label: getDoneLabel(group.kind, template).toUpperCase(),
             icon: "checkmark-circle" as const,
           };
         case "failed":
           return {
-            color: "#FF453A",
-            bg: "rgba(255,69,58,0.1)",
+            color: "#F2726E",
+            bg: "rgba(242,114,110,0.1)",
             label: getFailLabel(group.kind, template).toUpperCase(),
             icon: "close-circle" as const,
           };
         case "skipped":
           return {
-            color: "#8E8E93",
+            color: "#9AA6A0",
             bg: "rgba(142,142,147,0.15)",
             label: "SKIPPED",
             icon: "remove-circle-outline" as const,
           };
         case "partial":
           return {
-            color: "#0A84FF",
-            bg: "rgba(10,132,255,0.14)",
+            color: "#7DB5FF",
+            bg: "rgba(125,181,255,0.14)",
             label: `${group.finishedCount}/${group.stops.length} DONE`,
             icon: "people" as const,
           };
         default:
           return {
-            color: "#FF9F0A",
-            bg: "rgba(255,159,10,0.1)",
+            color: "#F2B84B",
+            bg: "rgba(242,184,75,0.1)",
             label: "PENDING",
             icon: "time" as const,
           };
@@ -656,12 +658,12 @@ export default function MapTabScreen() {
       <View style={{ width, paddingHorizontal: 16 }}>
         <View
           style={{
-            backgroundColor: "#1C1C1E",
+            backgroundColor: "#131A16",
             borderRadius: 20,
             overflow: "hidden",
             borderWidth: 1,
             borderColor: "rgba(255,255,255,0.08)",
-            shadowColor: "#000",
+            shadowColor: "#04120B",
             shadowOffset: { width: 0, height: 6 },
             shadowOpacity: 0.45,
             shadowRadius: 12,
@@ -740,7 +742,7 @@ export default function MapTabScreen() {
                 <View style={{ flex: 1 }}>
                   <Text
                     style={{
-                      color: "#FFFFFF",
+                      color: "#F2F5F3",
                       fontSize: 15,
                       fontWeight: "700",
                     }}
@@ -760,12 +762,12 @@ export default function MapTabScreen() {
                       <Ionicons
                         name="time-outline"
                         size={10}
-                        color="#8E8E93"
+                        color="#9AA6A0"
                       />
                       <Text
                         style={{
-                          color: "#8E8E93",
-                          fontSize: 11,
+                          color: "#9AA6A0",
+                          fontSize: 13,
                         }}
                       >
                         {group.progress === "completed" && doneTimestamp
@@ -799,7 +801,7 @@ export default function MapTabScreen() {
                 <Text
                   style={{
                     color: statusConfig.color,
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: "700",
                     letterSpacing: 0.5,
                   }}
@@ -821,12 +823,12 @@ export default function MapTabScreen() {
               <Ionicons
                 name="location"
                 size={14}
-                color="#8E8E93"
+                color="#9AA6A0"
                 style={{ marginTop: 1 }}
               />
               <Text
                 style={{
-                  color: "#FFFFFF",
+                  color: "#F2F5F3",
                   fontSize: 12.5,
                   lineHeight: 18,
                   flex: 1,
@@ -862,12 +864,12 @@ export default function MapTabScreen() {
                   <Ionicons
                     name="flag"
                     size={10}
-                    color="rgba(48,209,88,0.6)"
+                    color="rgba(94,194,153,0.6)"
                   />
                   <Text
                     style={{
-                      color: "#8E8E93",
-                      fontSize: 10,
+                      color: "#9AA6A0",
+                      fontSize: 12,
                       fontWeight: "600",
                     }}
                   >
@@ -891,12 +893,12 @@ export default function MapTabScreen() {
                   <Ionicons
                     name={group.passengerCount > 1 ? "people" : "person"}
                     size={10}
-                    color="rgba(48,209,88,0.6)"
+                    color="rgba(94,194,153,0.6)"
                   />
                   <Text
                     style={{
-                      color: "#8E8E93",
-                      fontSize: 10,
+                      color: "#9AA6A0",
+                      fontSize: 12,
                       fontWeight: "600",
                     }}
                     numberOfLines={1}
@@ -908,7 +910,7 @@ export default function MapTabScreen() {
               {waitingText && (
                 <View
                   style={{
-                    backgroundColor: "rgba(255,159,10,0.12)",
+                    backgroundColor: "rgba(242,184,75,0.12)",
                     paddingHorizontal: 8,
                     paddingVertical: 4,
                     borderRadius: 6,
@@ -917,11 +919,11 @@ export default function MapTabScreen() {
                     gap: 4,
                   }}
                 >
-                  <Ionicons name="hourglass-outline" size={10} color="#FF9F0A" />
+                  <Ionicons name="hourglass-outline" size={10} color="#F2B84B" />
                   <Text
                     style={{
-                      color: "#FF9F0A",
-                      fontSize: 10,
+                      color: "#F2B84B",
+                      fontSize: 12,
                       fontWeight: "600",
                     }}
                   >
@@ -966,11 +968,11 @@ export default function MapTabScreen() {
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 5,
-                  backgroundColor: "rgba(48,209,88,0.08)",
+                  backgroundColor: "rgba(94,194,153,0.08)",
                   borderRadius: 12,
                   paddingVertical: 11,
                   borderWidth: 1,
-                  borderColor: "rgba(48,209,88,0.15)",
+                  borderColor: "rgba(94,194,153,0.15)",
                 }}
                 activeOpacity={0.7}
               >
@@ -983,10 +985,10 @@ export default function MapTabScreen() {
                         : "document-text-outline"
                   }
                   size={14}
-                  color="#30D158"
+                  color="#5EC299"
                 />
                 <Text
-                  style={{ color: "white", fontSize: 13, fontWeight: "600" }}
+                  style={{ color: "white", fontSize: 15, fontWeight: "600" }}
                 >
                   {isTerminal
                     ? "Info"
@@ -1011,7 +1013,7 @@ export default function MapTabScreen() {
                 }}
                 activeOpacity={0.7}
               >
-                <Ionicons name="chevron-back" size={16} color="#8E8E93" />
+                <Ionicons name="chevron-back" size={16} color="#9AA6A0" />
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleNext}
@@ -1027,7 +1029,7 @@ export default function MapTabScreen() {
                 }}
                 activeOpacity={0.7}
               >
-                <Ionicons name="chevron-forward" size={16} color="#8E8E93" />
+                <Ionicons name="chevron-forward" size={16} color="#9AA6A0" />
               </TouchableOpacity>
             </View>
           </View>
@@ -1088,7 +1090,7 @@ export default function MapTabScreen() {
         >
           <View
             style={{
-              backgroundColor: "rgba(28,28,30,0.88)",
+              backgroundColor: "rgba(19,26,22,0.88)",
               borderRadius: 14,
               paddingHorizontal: 14,
               paddingVertical: 10,
@@ -1105,7 +1107,7 @@ export default function MapTabScreen() {
                   width: 28,
                   height: 28,
                   borderRadius: 14,
-                  backgroundColor: "rgba(48,209,88,0.15)",
+                  backgroundColor: "rgba(94,194,153,0.15)",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -1115,7 +1117,7 @@ export default function MapTabScreen() {
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                   <Text
-                    style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", flexShrink: 1 }}
+                    style={{ color: "#F2F5F3", fontSize: 15, fontWeight: "700", flexShrink: 1 }}
                     numberOfLines={1}
                   >
                     {viewedRoute.name || `Route #${viewedRoute.route_id}`}
@@ -1125,8 +1127,8 @@ export default function MapTabScreen() {
                       style={{
                         backgroundColor:
                           legLabel === "GO"
-                            ? "rgba(48,209,88,0.18)"
-                            : "rgba(10,132,255,0.22)",
+                            ? "rgba(94,194,153,0.18)"
+                            : "rgba(125,181,255,0.22)",
                         paddingHorizontal: 6,
                         paddingVertical: 1,
                         borderRadius: 5,
@@ -1134,9 +1136,9 @@ export default function MapTabScreen() {
                     >
                       <Text
                         style={{
-                          fontSize: 9,
+                          fontSize: 12,
                           fontWeight: "700",
-                          color: legLabel === "GO" ? "#30D158" : "#0A84FF",
+                          color: legLabel === "GO" ? "#5EC299" : "#7DB5FF",
                         }}
                       >
                         {legLabel}
@@ -1144,7 +1146,7 @@ export default function MapTabScreen() {
                     </View>
                   )}
                 </View>
-                <Text style={{ color: "#8E8E93", fontSize: 10 }}>
+                <Text style={{ color: "#9AA6A0", fontSize: 12 }}>
                   {completedCount}/{jobStops.length} {isShuttle ? "actions" : "jobs"} ({visitGroups.length} stops)
                 </Text>
               </View>
@@ -1166,7 +1168,7 @@ export default function MapTabScreen() {
                       : 0,
                   height: 4,
                   borderRadius: 2,
-                  backgroundColor: "#30D158",
+                  backgroundColor: "#5EC299",
                 }}
               />
             </View>
@@ -1185,22 +1187,22 @@ export default function MapTabScreen() {
                     activeOpacity={0.75}
                     style={{
                       backgroundColor: active
-                        ? "#30D158"
-                        : "rgba(28,28,30,0.88)",
+                        ? "#5EC299"
+                        : "rgba(19,26,22,0.88)",
                       paddingHorizontal: 10,
                       paddingVertical: 5,
                       borderRadius: 10,
                       borderWidth: 1,
                       borderColor: active
-                        ? "#30D158"
+                        ? "#5EC299"
                         : "rgba(255,255,255,0.1)",
                     }}
                   >
                     <Text
                       style={{
-                        fontSize: 11,
+                        fontSize: 13,
                         fontWeight: "700",
-                        color: active ? "#000000" : "#FFFFFF",
+                        color: active ? "#0A0E0C" : "#F2F5F3",
                       }}
                     >
                       {chipLabel}
@@ -1237,7 +1239,7 @@ export default function MapTabScreen() {
               width: 40,
               height: 40,
               borderRadius: 12,
-              backgroundColor: "rgba(28,28,30,0.85)",
+              backgroundColor: "rgba(19,26,22,0.85)",
               alignItems: "center",
               justifyContent: "center",
               borderWidth: 1,
@@ -1245,7 +1247,7 @@ export default function MapTabScreen() {
             }}
             activeOpacity={0.7}
           >
-            <Ionicons name="scan-outline" size={18} color="#30D158" />
+            <Ionicons name="scan-outline" size={18} color="#5EC299" />
           </TouchableOpacity>
         </View>
       )}
@@ -1291,13 +1293,13 @@ export default function MapTabScreen() {
               {groups.map((g, i) => {
                 const isActive = i === safeSelectedIndex;
                 const dotColor = isActive
-                  ? "#30D158"
+                  ? "#5EC299"
                   : g.progress === "completed"
-                    ? "#30D158"
+                    ? "#5EC299"
                     : g.progress === "failed"
-                      ? "#FF453A"
+                      ? "#F2726E"
                       : g.progress === "partial"
-                        ? "#0A84FF"
+                        ? "#7DB5FF"
                         : "rgba(255,255,255,0.15)";
                 return (
                   <TouchableOpacity
@@ -1327,7 +1329,7 @@ export default function MapTabScreen() {
             bottom: 20,
             left: 16,
             right: 16,
-            backgroundColor: "#1C1C1E",
+            backgroundColor: "#131A16",
             borderRadius: 20,
             padding: 28,
             alignItems: "center",
@@ -1340,17 +1342,17 @@ export default function MapTabScreen() {
               width: 52,
               height: 52,
               borderRadius: 16,
-              backgroundColor: "rgba(48,209,88,0.08)",
+              backgroundColor: "rgba(94,194,153,0.08)",
               alignItems: "center",
               justifyContent: "center",
               marginBottom: 12,
             }}
           >
-            <Ionicons name="map-outline" size={24} color="#30D158" />
+            <Ionicons name="map-outline" size={24} color="#5EC299" />
           </View>
           <Text
             style={{
-              color: "#FFFFFF",
+              color: "#F2F5F3",
               fontSize: 16,
               fontWeight: "700",
               marginBottom: 4,
@@ -1360,8 +1362,8 @@ export default function MapTabScreen() {
           </Text>
           <Text
             style={{
-              color: "#8E8E93",
-              fontSize: 12,
+              color: "#9AA6A0",
+              fontSize: 14,
               textAlign: "center",
               lineHeight: 18,
             }}
@@ -1379,11 +1381,11 @@ export default function MapTabScreen() {
 const darkMapStyle = [
   {
     elementType: "geometry",
-    stylers: [{ color: "#1C1C1E" }],
+    stylers: [{ color: "#131A16" }],
   },
   {
     elementType: "labels.text.stroke",
-    stylers: [{ color: "#1C1C1E" }],
+    stylers: [{ color: "#131A16" }],
   },
   {
     elementType: "labels.text.fill",
@@ -1417,7 +1419,7 @@ const darkMapStyle = [
   {
     featureType: "road",
     elementType: "geometry.stroke",
-    stylers: [{ color: "#1C1C1E" }],
+    stylers: [{ color: "#131A16" }],
   },
   {
     featureType: "road",
@@ -1432,7 +1434,7 @@ const darkMapStyle = [
   {
     featureType: "road.highway",
     elementType: "geometry.stroke",
-    stylers: [{ color: "#1C1C1E" }],
+    stylers: [{ color: "#131A16" }],
   },
   {
     featureType: "road.highway",
@@ -1462,6 +1464,6 @@ const darkMapStyle = [
   {
     featureType: "water",
     elementType: "labels.text.stroke",
-    stylers: [{ color: "#1C1C1E" }],
+    stylers: [{ color: "#131A16" }],
   },
 ];

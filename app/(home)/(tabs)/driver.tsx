@@ -13,12 +13,12 @@ import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { useAuthStore } from '@/store/auth.store';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#30D158';
-const CARD = '#1C1C1E';
-const LABEL = '#8E8E93';
+const G = '#5EC299';
+const CARD = '#131A16';
+const LABEL = '#9AA6A0';
 const SEP = 'rgba(255,255,255,0.08)';
-const AMBER = '#FF9F0A';
-const RED = '#FF453A';
+const AMBER = '#F2B84B';
+const RED = '#F2726E';
 
 type Tab = 'compliance' | 'vehicle' | 'settings';
 
@@ -27,7 +27,7 @@ function SectionLabel({ text }: { text: string }) {
   return (
     <Text
       style={{
-        fontSize: 11,
+        fontSize: 13,
         color: LABEL,
         letterSpacing: 1,
         marginTop: 20,
@@ -65,7 +65,7 @@ function InfoRow({
       }}
     >
       <Text style={{ fontSize: 15, color: LABEL }}>{label}</Text>
-      <Text style={{ fontSize: 15, fontWeight: '500', color: valueColor || '#fff', fontFamily: 'monospace' }}>
+      <Text style={{ fontSize: 15, fontWeight: '500', color: valueColor || '#F2F5F3', fontVariant: ['tabular-nums'] }}>
         {value}
       </Text>
     </View>
@@ -82,7 +82,7 @@ function ProgressBar({
   height?: number;
 }) {
   return (
-    <View style={{ height, backgroundColor: '#2C2C2E', borderRadius: 99, overflow: 'hidden' }}>
+    <View style={{ height, backgroundColor: '#1B2420', borderRadius: 99, overflow: 'hidden' }}>
       <View
         style={{
           height: '100%',
@@ -159,15 +159,15 @@ function ComplianceTab() {
           <View key={card.label} style={{ backgroundColor: CARD, borderRadius: 16, padding: 14, marginBottom: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 }}>
               <View>
-                <Text style={{ fontSize: 13, color: LABEL, marginBottom: 3 }}>{card.label}</Text>
-                <Text style={{ fontSize: 22, fontWeight: '700', color, letterSpacing: -0.5, fontFamily: 'monospace' }}>
+                <Text style={{ fontSize: 15, color: LABEL, marginBottom: 3 }}>{card.label}</Text>
+                <Text style={{ fontSize: 22, fontWeight: '700', color, letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>
                   {card.done.toFixed(1)}
                   <Text style={{ fontSize: 14, fontWeight: '500', color: LABEL }}>/{card.limit}hrs</Text>
                 </Text>
               </View>
             </View>
             <ProgressBar ratio={ratio} color={color} />
-            <Text style={{ fontSize: 12, color: LABEL, marginTop: 6 }}>
+            <Text style={{ fontSize: 14, color: LABEL, marginTop: 6 }}>
               {(card.limit - card.done).toFixed(1)}hrs remaining · {(ratio * 100).toFixed(0)}% used
             </Text>
           </View>
@@ -188,12 +188,12 @@ function ComplianceTab() {
         }}
       >
         <View>
-          <Text style={{ fontSize: 13, color: LABEL, marginBottom: 2 }}>Next mandatory break</Text>
+          <Text style={{ fontSize: 15, color: LABEL, marginBottom: 2 }}>Next mandatory break</Text>
           <Text style={{ fontSize: 17, fontWeight: '700', color: G }}>in {compliance.nextBreakDueIn}</Text>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ fontSize: 13, color: LABEL, marginBottom: 2 }}>Last break</Text>
-          <Text style={{ fontSize: 15, fontWeight: '500', color: '#fff', fontFamily: 'monospace' }}>
+          <Text style={{ fontSize: 15, color: LABEL, marginBottom: 2 }}>Last break</Text>
+          <Text style={{ fontSize: 15, fontWeight: '500', color: '#F2F5F3', fontVariant: ['tabular-nums'] }}>
             {compliance.lastBreakAt}
           </Text>
         </View>
@@ -202,8 +202,8 @@ function ComplianceTab() {
       {/* Weekly */}
       <SectionLabel text="WEEKLY HOURS" />
       <View style={{ backgroundColor: CARD, borderRadius: 16, padding: 14, marginBottom: 10 }}>
-        <Text style={{ fontSize: 13, color: LABEL, marginBottom: 3 }}>Weekly Driving (EU 56h rule)</Text>
-        <Text style={{ fontSize: 22, fontWeight: '700', color: ratioColor(weeklyRatio), letterSpacing: -0.5, fontFamily: 'monospace', marginBottom: 10 }}>
+        <Text style={{ fontSize: 15, color: LABEL, marginBottom: 3 }}>Weekly Driving (EU 56h rule)</Text>
+        <Text style={{ fontSize: 22, fontWeight: '700', color: ratioColor(weeklyRatio), letterSpacing: -0.5, fontVariant: ['tabular-nums'], marginBottom: 10 }}>
           {compliance.weeklyDoneHrs.toFixed(1)}
           <Text style={{ fontSize: 14, fontWeight: '500', color: LABEL }}>/{compliance.weeklyLimitHrs}hrs</Text>
         </Text>
@@ -260,7 +260,7 @@ function VehicleTab() {
               width: 48,
               height: 48,
               borderRadius: 14,
-              backgroundColor: '#2C2C2E',
+              backgroundColor: '#1B2420',
               alignItems: 'center',
               justifyContent: 'center',
             }}
@@ -273,10 +273,10 @@ function VehicleTab() {
             </Svg>
           </View>
           <View>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: '#fff', letterSpacing: -0.3 }}>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: '#F2F5F3', letterSpacing: -0.3 }}>
               {vehicle.make} {vehicle.model}
             </Text>
-            <Text style={{ fontSize: 13, color: LABEL }}>
+            <Text style={{ fontSize: 15, color: LABEL }}>
               {vehicle.plate} · {vehicle.year} · {vehicle.type}
             </Text>
           </View>
@@ -308,27 +308,27 @@ function VehicleTab() {
           <View style={{ backgroundColor: CARD, borderRadius: 16, padding: 16, marginBottom: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 10 }}>
               <View>
-                <Text style={{ fontSize: 13, color: LABEL, marginBottom: 3 }}>Current {cap.unit === 'kg' ? 'load' : 'volume'}</Text>
-                <Text style={{ fontSize: 28, fontWeight: '700', color: cap.color, letterSpacing: -1, fontFamily: 'monospace' }}>
+                <Text style={{ fontSize: 15, color: LABEL, marginBottom: 3 }}>Current {cap.unit === 'kg' ? 'load' : 'volume'}</Text>
+                <Text style={{ fontSize: 28, fontWeight: '700', color: cap.color, letterSpacing: -1, fontVariant: ['tabular-nums'] }}>
                   {cap.decimal ? (cap.current as number).toFixed(1) : cap.current}
                   <Text style={{ fontSize: 15, fontWeight: '500', color: LABEL }}> {cap.unit}</Text>
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontSize: 13, color: LABEL, marginBottom: 3 }}>Max</Text>
-                <Text style={{ fontSize: 17, fontWeight: '600', color: '#fff', fontFamily: 'monospace' }}>
+                <Text style={{ fontSize: 15, color: LABEL, marginBottom: 3 }}>Max</Text>
+                <Text style={{ fontSize: 17, fontWeight: '600', color: '#F2F5F3', fontVariant: ['tabular-nums'] }}>
                   {cap.max} {cap.unit}
                 </Text>
               </View>
             </View>
             <ProgressBar ratio={cap.ratio} color={cap.color} height={8} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-              <Text style={{ fontSize: 12, color: LABEL }}>
+              <Text style={{ fontSize: 14, color: LABEL }}>
                 {cap.decimal
                   ? `${(cap.max - (cap.current as number)).toFixed(1)} ${cap.unit} remaining`
                   : `${cap.max - (cap.current as number)} ${cap.unit} remaining`}
               </Text>
-              <Text style={{ fontSize: 12, fontWeight: '600', color: cap.color }}>{(cap.ratio * 100).toFixed(0)}% loaded</Text>
+              <Text style={{ fontSize: 14, fontWeight: '600', color: cap.color }}>{(cap.ratio * 100).toFixed(0)}% loaded</Text>
             </View>
           </View>
         </View>
@@ -336,7 +336,7 @@ function VehicleTab() {
 
       {/* Load overview visual */}
       <View style={{ backgroundColor: CARD, borderRadius: 16, padding: 16, marginBottom: 10 }}>
-        <Text style={{ fontSize: 13, color: LABEL, marginBottom: 12 }}>Load overview</Text>
+        <Text style={{ fontSize: 15, color: LABEL, marginBottom: 12 }}>Load overview</Text>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[
             { label: 'Weight', ratio: weightRatio, color: weightColor },
@@ -344,7 +344,7 @@ function VehicleTab() {
             { label: 'Fuel', ratio: vehicle.fuelPercent, color: fuelColor },
           ].map((v) => (
             <View key={v.label} style={{ flex: 1, alignItems: 'center' }}>
-              <View style={{ width: '100%', height: 80, backgroundColor: '#2C2C2E', borderRadius: 10, overflow: 'hidden', marginBottom: 6, position: 'relative' }}>
+              <View style={{ width: '100%', height: 80, backgroundColor: '#1B2420', borderRadius: 10, overflow: 'hidden', marginBottom: 6, position: 'relative' }}>
                 <View
                   style={{
                     position: 'absolute',
@@ -357,12 +357,12 @@ function VehicleTab() {
                   }}
                 />
                 <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: 18, fontWeight: '700', color: v.color, fontFamily: 'monospace' }}>
+                  <Text style={{ fontSize: 18, fontWeight: '700', color: v.color, fontVariant: ['tabular-nums'] }}>
                     {(v.ratio * 100).toFixed(0)}%
                   </Text>
                 </View>
               </View>
-              <Text style={{ fontSize: 11, color: LABEL }}>{v.label}</Text>
+              <Text style={{ fontSize: 13, color: LABEL }}>{v.label}</Text>
             </View>
           ))}
         </View>
@@ -422,13 +422,13 @@ function SettingsTab({ onLogout }: { onLogout: () => void }) {
               borderBottomColor: SEP,
             }}
           >
-            <Text style={{ fontSize: 15, color: '#fff' }}>{r.label}</Text>
+            <Text style={{ fontSize: 15, color: '#F2F5F3' }}>{r.label}</Text>
             <Switch
               value={r.value}
               onValueChange={r.set}
-              trackColor={{ false: '#3A3A3C', true: 'rgba(48,209,88,0.5)' }}
+              trackColor={{ false: '#2A3530', true: 'rgba(94,194,153,0.5)' }}
               thumbColor={r.value ? G : '#636366'}
-              ios_backgroundColor="#3A3A3C"
+              ios_backgroundColor="#2A3530"
             />
           </View>
         ))}
@@ -451,10 +451,10 @@ function SettingsTab({ onLogout }: { onLogout: () => void }) {
                 borderBottomColor: SEP,
               }}
             >
-              <Text style={{ fontSize: 15, color: i === a.length - 1 ? LABEL : '#fff' }}>{item}</Text>
+              <Text style={{ fontSize: 15, color: i === a.length - 1 ? LABEL : '#F2F5F3' }}>{item}</Text>
               {i < a.length - 1 && (
                 <Svg width="15" height="15" viewBox="0 0 15 15" fill="none">
-                  <Path d="M6 3l4 4-4 4" stroke="#3A3A3C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <Path d="M6 3l4 4-4 4" stroke="#2A3530" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 </Svg>
               )}
             </TouchableOpacity>
@@ -469,7 +469,7 @@ function SettingsTab({ onLogout }: { onLogout: () => void }) {
           style={{
             height: 50,
             borderRadius: 14,
-            backgroundColor: 'rgba(255,69,58,0.1)',
+            backgroundColor: 'rgba(242,114,110,0.1)',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -504,13 +504,13 @@ export default function DriverScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <View style={{ flex: 1, backgroundColor: '#04120B' }}>
       <StatusBar barStyle="light-content" />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* ── Header ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
-          <Text style={{ fontSize: 13, color: LABEL, marginBottom: 2 }}>Alex Rivera · DRV-4821</Text>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: '#fff', letterSpacing: -1, lineHeight: 40, marginBottom: 16 }}>
+          <Text style={{ fontSize: 15, color: LABEL, marginBottom: 2 }}>Alex Rivera · DRV-4821</Text>
+          <Text style={{ fontSize: 34, fontWeight: '700', color: '#F2F5F3', letterSpacing: -1, lineHeight: 40, marginBottom: 16 }}>
             Driver
           </Text>
 
@@ -518,7 +518,7 @@ export default function DriverScreen() {
           <View
             style={{
               flexDirection: 'row',
-              backgroundColor: '#1C1C1E',
+              backgroundColor: '#131A16',
               borderRadius: 12,
               padding: 3,
               marginBottom: 4,
@@ -541,9 +541,9 @@ export default function DriverScreen() {
               >
                 <Text
                   style={{
-                    fontSize: 13,
+                    fontSize: 15,
                     fontWeight: '600',
-                    color: tab === t.key ? '#000' : LABEL,
+                    color: tab === t.key ? '#04120B' : LABEL,
                   }}
                 >
                   {t.label}
