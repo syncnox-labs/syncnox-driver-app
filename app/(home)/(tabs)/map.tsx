@@ -280,7 +280,7 @@ function getStopCoords(stop?: RouteStop | null): { latitude: number; longitude: 
 }
 
 export default function MapTabScreen() {
-  useScheme();
+  const scheme = useScheme();
   const viewedRoute = useRouteStore(selectViewedRoute);
   const allRoutes = useRouteStore((s) => s.allRoutes);
   const selectRoute = useRouteStore((s) => s.selectRoute);
@@ -788,7 +788,7 @@ export default function MapTabScreen() {
       {/* Map View Panel */}
       <RouteMap
         ref={mapRef}
-        customMapStyle={darkMapStyle}
+        customMapStyle={scheme === 'dark' ? darkMapStyle : []}
         initialRegion={{
           latitude: DEFAULT_LATITUDE,
           longitude: DEFAULT_LONGITUDE,
