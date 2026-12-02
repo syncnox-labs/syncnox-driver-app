@@ -397,7 +397,7 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
             style={{ height: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4 }}
           >
             <Ionicons name="chevron-back" size={24} color={C.text} />
-            <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text }}>Back</Text>
+            <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text }}>Routes</Text>
           </TouchableOpacity>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <TouchableOpacity

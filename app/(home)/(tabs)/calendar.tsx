@@ -237,7 +237,7 @@ export default function CalendarScreen() {
         {/* ── Header ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
           <Text style={{ fontSize: 34, fontWeight: '700', color: C.text, letterSpacing: 0.37, lineHeight: 41 }}>
-            Schedule
+            Calendar
           </Text>
         </View>
 

@@ -113,15 +113,29 @@ export default function TabLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: 'Today',
+          title: 'Routes',
           tabBarIcon: ({ focused }) => <RoutesIcon active={focused} />,
         }}
       />
       <Tabs.Screen
         name="calendar"
         options={{
-          title: 'Schedule',
+          title: 'Calendar',
           tabBarIcon: ({ focused }) => <CalendarIcon active={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="map"
+        options={{
+          title: 'Map',
+          tabBarIcon: ({ focused }) => <MapIcon active={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="timeline"
+        options={{
+          title: 'Activity',
+          tabBarIcon: ({ focused }) => <TimelineIcon active={focused} />,
         }}
       />
       <Tabs.Screen
@@ -131,10 +145,6 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => <SettingsIcon active={focused} />,
         }}
       />
-      {/* Still reachable from inside a route, but no longer tabs of their own. */}
-      {/* The map has no tab of its own, but stays a real screen so a route can open it. */}
-      <Tabs.Screen name="map" options={{ title: 'Map', tabBarItemStyle: { display: 'none' } }} />
-      <Tabs.Screen name="timeline" options={{ href: null }} />
       <Tabs.Screen name="driver" options={{ href: null }} />
     </Tabs>
   );

@@ -258,7 +258,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
             activeOpacity={0.6}
           >
             <Ionicons name="chevron-back" size={24} color={C.text} />
-            <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, letterSpacing: -0.41 }}>Back</Text>
+            <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, letterSpacing: -0.41 }}>Stops</Text>
           </TouchableOpacity>
         </View>
 
