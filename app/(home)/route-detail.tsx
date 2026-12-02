@@ -113,10 +113,13 @@ function TerminalRow({
   group,
   isLast,
   onNavigate,
+  started,
 }: {
   group: GroupedRouteStop;
   isLast: boolean;
   onNavigate: () => void;
+  /** True once the driver has pressed Start: the start row then shows as done. */
+  started: boolean;
 }) {
   const stop = group.representative;
   const address = stop.address_formatted || '';
@@ -125,8 +128,12 @@ function TerminalRow({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'stretch', paddingLeft: 16 }}>
       <View style={{ width: 28, marginRight: 12, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name={group.kind === 'start' ? 'flag' : 'flag-outline'} size={13} color={C.label} />
+        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: group.kind === 'start' && started ? C.greenTint : C.surface, alignItems: 'center', justifyContent: 'center' }}>
+          {group.kind === 'start' && started ? (
+            <Ionicons name="checkmark" size={15} color={C.green} />
+          ) : (
+            <Ionicons name={group.kind === 'start' ? 'flag' : 'flag-outline'} size={13} color={C.label} />
+          )}
         </View>
       </View>
       <View
@@ -149,6 +156,11 @@ function TerminalRow({
           {!!address && (
             <Text style={{ fontSize: 15, lineHeight: 20, color: C.label }} numberOfLines={1}>
               {address}
+            </Text>
+          )}
+          {group.kind === 'start' && (
+            <Text style={{ fontSize: 13, lineHeight: 18, color: started ? C.green : C.label, marginTop: 2 }}>
+              {started ? 'Route started' : 'Not started yet'}
             </Text>
           )}
         </View>
@@ -590,6 +602,7 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
                     group={group}
                     isLast={i === filteredGroups.length - 1}
                     onNavigate={() => handleNavigateTo(group.representative)}
+                    started={route.assignment_status === 'in_progress' || route.assignment_status === 'completed'}
                   />
                 ) : (
                   <GroupRow

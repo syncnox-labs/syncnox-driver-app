@@ -20,6 +20,7 @@ import { Ionicons } from '@expo/vector-icons';
 import GradientBackground from '@/components/ui/GradientBackground';
 import NavigateButton from '@/components/ui/NavigateButton';
 import { useRouteStore } from '@/store/route.store';
+import { useStartRoute } from '@/hooks/useStartRoute';
 import { AssignedRoute, RouteStop, StopProgress } from '@/types/route.types';
 import {
   formatWaiting,
@@ -59,6 +60,10 @@ interface Props {
 export default function ShuttleStopScreen({ route, stops }: Props) {
   const updateBatchStopStatus = useRouteStore((s) => s.updateBatchStopStatus);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Nothing is recorded on a route that has not been started. Pressing Start is the only signal that the
+  // driver is on the road; without it the first sign of life would be the first pickup.
+  const { requestStart, startingRouteId } = useStartRoute();
+  const notStarted = route.assignment_status === 'pending' || route.assignment_status === 'acknowledged';
 
   const first = stops[0];
   const kind = getStopKind(first, 'worker_shuttle');
@@ -194,10 +199,10 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                 <TouchableOpacity
                   key={c}
                   onPress={() => setDraft((d) => ({ ...d, [p.stopId]: active ? 'pending' : c }))}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || notStarted}
                   activeOpacity={0.7}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
+                  accessibilityState={{ selected: active, disabled: notStarted }}
                   accessibilityLabel={`${choiceLabel(c)}: ${p.name}`}
                   style={{
                     flex: 1,
@@ -209,6 +214,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                     borderRadius: 12,
                     // A chosen answer is a solid color; an open one is quiet gray.
                     backgroundColor: active ? colors()[c] : C.fill,
+                    opacity: notStarted ? 0.4 : 1,
                   }}
                 >
                   {active && <Ionicons name={c === 'completed' ? 'checkmark' : 'close'} size={17} color={ink} />}
@@ -296,7 +302,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               {open.length > 1 && (
                 <TouchableOpacity
                   onPress={markAll}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || notStarted}
                   hitSlop={14}
                   activeOpacity={0.6}
                   accessibilityRole="button"
@@ -337,33 +343,56 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
 
         {/* ── The confirm action stays under the thumb, whatever the list length ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, borderTopWidth: 0.5, borderTopColor: C.sep, backgroundColor: C.bg }}>
+          {notStarted ? (
+            <>
+              <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: 8 }}>
+                Start the route first. Then you can record this stop.
+              </Text>
+              <TouchableOpacity
+                onPress={() => requestStart(route)}
+                disabled={startingRouteId !== null}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                style={{ height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.text, opacity: startingRouteId !== null ? 0.6 : 1 }}
+              >
+                {startingRouteId !== null ? (
+                  <ActivityIndicator size="small" color={C.onPrimary} />
+                ) : (
+                  <Text style={{ color: C.onPrimary, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600' }}>Start route</Text>
+                )}
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
           {changes.length > 0 && counts.pending > 0 && (
-            <Text style={{ color: C.amber, fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: 8 }}>
-              {counts.pending} {counts.pending === 1 ? 'passenger is' : 'passengers are'} not recorded yet.
-            </Text>
-          )}
-          <TouchableOpacity
-            onPress={handleConfirm}
-            disabled={!canConfirm}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            style={{
-              height: 50,
-              borderRadius: 14,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: changes.length === 0 ? C.card : C.text,
-              opacity: isSubmitting ? 0.6 : 1,
-            }}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator size="small" color={C.onPrimary} />
-            ) : (
-              <Text style={{ color: changes.length === 0 ? C.muted : C.onPrimary, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600' }}>
-                {confirmLabel}
+              <Text style={{ color: C.amber, fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: 8 }}>
+                {counts.pending} {counts.pending === 1 ? 'passenger is' : 'passengers are'} not recorded yet.
               </Text>
             )}
-          </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleConfirm}
+              disabled={!canConfirm}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              style={{
+                height: 50,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: changes.length === 0 ? C.card : C.text,
+                opacity: isSubmitting ? 0.6 : 1,
+              }}
+            >
+              {isSubmitting ? (
+                <ActivityIndicator size="small" color={C.onPrimary} />
+              ) : (
+                <Text style={{ color: changes.length === 0 ? C.muted : C.onPrimary, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600' }}>
+                  {confirmLabel}
+                </Text>
+              )}
+            </TouchableOpacity>
+            </>
+          )}
         </View>
       </SafeAreaView>
     </GradientBackground>
