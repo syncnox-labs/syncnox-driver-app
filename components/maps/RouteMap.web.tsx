@@ -33,11 +33,12 @@ function StopMarker({ ready, marker }: { ready: ReadyMap; marker: RouteMapMarker
         title: marker.label,
         alt: marker.label,
         keyboard: true,
+        zIndexOffset: marker.zIndex ?? 0,
       },
     ).addTo(ready.map);
     pin.on('click', () => onPress.current());
     return () => { pin.remove(); };
-  }, [ready, element, marker.coordinate.latitude, marker.coordinate.longitude, marker.label]);
+  }, [ready, element, marker.coordinate.latitude, marker.coordinate.longitude, marker.label, marker.zIndex]);
 
   return element
     ? createPortal(
@@ -111,8 +112,9 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 19,
       }).addTo(map);
-      library.control.attribution({ position: 'bottomright' }).addTo(map);
+      // Zoom first, then the map credit under it: both stay clear of the route panel and the stop card.
       library.control.zoom({ position: 'topright' }).addTo(map);
+      library.control.attribution({ position: 'topright', prefix: false }).addTo(map);
       mapRef.current = map;
       pendingView.current?.(map);
       pendingView.current = null;
@@ -141,8 +143,9 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
   useEffect(() => {
     if (!ready || coordinates.length < 2) return;
     const points = coordinates.map((point): [number, number] => [point.latitude, point.longitude]);
-    const glow = ready.library.polyline(points, { color: '#30D158', opacity: 0.15, weight: 10 }).addTo(ready.map);
-    const line = ready.library.polyline(points, { color: '#30D158', weight: 3.5 }).addTo(ready.map);
+    // A blue line with a white edge: the color every driver already reads as "the way to go".
+    const glow = ready.library.polyline(points, { color: '#FFFFFF', opacity: 0.95, weight: 7 }).addTo(ready.map);
+    const line = ready.library.polyline(points, { color: '#007AFF', weight: 4 }).addTo(ready.map);
     return () => { glow.remove(); line.remove(); };
   }, [ready, coordinates]);
 

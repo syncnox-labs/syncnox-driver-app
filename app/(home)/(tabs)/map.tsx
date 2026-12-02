@@ -6,7 +6,7 @@ import { C } from '@/constants/theme';
 import { openNavigation } from '@/utils/navigation';
 import { Alert } from '@/utils/alert';
 import React, { useEffect, useState, useRef, useMemo } from "react";
-import Svg, { Path, Circle, Text as SvgText, G } from "react-native-svg";
+import Svg, { Path, Circle, Ellipse, Text as SvgText } from "react-native-svg";
 import {
   View,
   Text,
@@ -49,184 +49,72 @@ const width = Math.min(Dimensions.get("window").width, Platform.OS === "web" ? 4
 // memo component so Android allocates the correct
 // bitmap size before the map caches the marker.
 // ─────────────────────────────────────────────
+/**
+ * How one map pin is drawn. Pins use fixed colors, not the light or dark palette:
+ * they sit on map tiles, which do not change with the app's look.
+ */
 type PinStyle = {
-  bg: string;
-  border: string;
-  text: string;
+  /** Body color: it carries the stop's state. */
+  fill: string;
+  /** Color of the number or symbol inside. */
+  ink: string;
+  /** Width of the pin head in points. */
   size: number;
-  icon: "home" | undefined;
-  iconSize: number;
-  glow: boolean;
+  /** What is drawn inside: the stop number, or a symbol once the stop is finished. */
+  glyph: "number" | "check" | "cross" | "flag";
+  /** The stop shown in the card below: drawn larger, with a ring. */
+  selected: boolean;
 };
 
-// const PureMarkerPin = React.memo(
-//   ({
-//     mStyle,
-//     label,
-//     isSelected,
-//   }: {
-//     mStyle: PinStyle;
-//     label: string | number;
-//     isSelected: boolean;
-//   }) => {
-//     // viewBox is 32 × 42; scale to desired size keeping aspect ratio
-//     const pinW = mStyle.size;
-//     const pinH = Math.round(pinW * (42 / 32));
-
-//     return (
-//       // Outer wrapper is intentionally larger than the pin so Android never
-//       // clips the tip or drop-shadow. overflow:visible propagates upward.
-//       <View
-//         style={{
-//           width: pinW,
-//           height: pinH,
-//           alignItems: "center",
-//           justifyContent: "flex-start",
-//           // Android shadow via elevation only (no shadow* props on Android)
-//           elevation: isSelected ? 10 : 5,
-//         }}
-//       >
-//         {/* Full-size SVG fills the view exactly — no absolute positioning */}
-//         <Svg width={pinW} height={pinH} viewBox="0 0 32 42">
-//           <Path
-//             d="M16 1 C7.716 1 1 7.716 1 16 C1 27.5 16 41 16 41 C16 41 31 27.5 31 16 C31 7.716 24.284 1 16 1 Z"
-//             fill={mStyle.bg}
-//             stroke={mStyle.border}
-//             strokeWidth={1.8}
-//           />
-//           {/* Inner highlight circle for depth */}
-//           <Path
-//             d="M16 6 C10.477 6 6 10.477 6 16 C6 21.523 10.477 26 16 26 C21.523 26 26 21.523 26 16 C26 10.477 21.523 6 16 6 Z"
-//             fill="rgba(255,255,255,0.08)"
-//           />
-//         </Svg>
-
-//         {/* Icon / number label — absolutely centered in the top circle */}
-//         <View
-//           style={{
-//             position: "absolute",
-//             top: 0,
-//             left: 0,
-//             width: pinW,
-//             // Circle region is roughly top 60% of the teardrop (16/42 radius)
-//             height: Math.round(pinW * (32 / 32)),
-//             alignItems: "center",
-//             justifyContent: "center",
-//           }}
-//         >
-//           {mStyle.icon ? (
-//             <Ionicons
-//               name={mStyle.icon}
-//               size={mStyle.iconSize}
-//               color={mStyle.text}
-//             />
-//           ) : (
-//             <Text
-//               style={{
-//                 fontSize: isSelected ? 15 : 13,
-//                 fontWeight: "800",
-//                 color: mStyle.text,
-//                 includeFontPadding: false,
-//                 textAlignVertical: "center",
-//                 textAlign: "center",
-//                 lineHeight: isSelected ? 15 : 13,
-//               }}
-//             >
-//               {label}
-//             </Text>
-//           )}
-//         </View>
-//       </View>
-//     );
-//   },
-// );
+/**
+ * A map pin: a round head that narrows to a point, like the pins in Apple Maps.
+ * The white edge keeps two pins apart when they overlap, and the small shadow under the tip
+ * shows exactly which spot on the road the pin stands on.
+ */
 const PureMarkerPin = React.memo(
   ({
     mStyle,
     label,
-    isSelected,
   }: {
     mStyle: PinStyle;
     label: string | number;
-    isSelected: boolean;
+    isSelected?: boolean;
   }) => {
-    const size = mStyle.size; // e.g. 38 selected, 32 unselected
-    const r = size / 2; // circle radius
-    const stemW = 6;
-    const stemH = size * 0.35;
-    const totalH = size + stemH; // circle + stem
-    const cx = r;
-    const cy = r;
-
-    const shadowColor =
-      mStyle.bg === "#FFFFFF" ? "rgba(0,0,0,0.15)" : "rgba(0,0,0,0.25)";
+    const ring = mStyle.selected ? 5 : 0; // room for the ring around a selected pin
+    const head = mStyle.size;
+    const w = head + ring * 2;
+    const h = head * 1.28 + ring * 2;
+    const cx = w / 2;
+    const cy = ring + head / 2;
+    const r = head / 2 - 1.5;
+    const tip = h - ring;
+    // Head and tail as one outline, so there is no seam between them.
+    const body = `M ${cx} ${tip} C ${cx - r * 0.3} ${tip - r * 0.75} ${cx - r} ${cy + r * 0.85} ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy} C ${cx + r} ${cy + r * 0.85} ${cx + r * 0.3} ${tip - r * 0.75} ${cx} ${tip} Z`;
+    const g = head * 0.2; // half-size of a symbol
 
     return (
-      <Svg width={size} height={totalH} viewBox={`0 0 ${size} ${totalH}`}>
-        {/* Drop shadow circle */}
-        <Circle
-          cx={cx}
-          cy={cy}
-          r={r - 1}
-          fill={shadowColor} // ← was hardcoded "rgba(0,0,0,0.25)"
-          translateX={1.5}
-          translateY={1.5}
-        />
-        {/* Main circle */}
-        <Circle
-          cx={cx}
-          cy={cy}
-          r={r - 1.5}
-          fill={mStyle.bg}
-          stroke={mStyle.border}
-          strokeWidth={2}
-        />
-        {/* Stem triangle */}
-        <Path
-          d={`M ${cx - stemW / 2} ${size - 4} L ${cx} ${totalH} L ${cx + stemW / 2} ${size - 4} Z`}
-          fill={mStyle.bg}
-          stroke={mStyle.border}
-          strokeWidth={1.5}
-          strokeLinejoin="round"
-        />
-        {/* Cover the stem-top border seam */}
-        <Path
-          d={`M ${cx - stemW / 2 - 1} ${size - 4} L ${cx + stemW / 2 + 1} ${size - 4}`}
-          stroke={mStyle.bg}
-          strokeWidth={2.5}
-        />
-
-        {/* Icon or number label */}
-        {mStyle.icon === "home" ? (
-          // Simple house SVG path centered in circle
-          <G translateX={cx} translateY={cy}>
-            <Path
-              d={`
-                M 0 ${-mStyle.iconSize * 0.42}
-                L ${-mStyle.iconSize * 0.52} ${mStyle.iconSize * 0.08}
-                L ${-mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.08}
-                L ${-mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.52}
-                L ${-mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.52}
-                L ${-mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.18}
-                L ${mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.18}
-                L ${mStyle.iconSize * 0.1} ${mStyle.iconSize * 0.52}
-                L ${mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.52}
-                L ${mStyle.iconSize * 0.35} ${mStyle.iconSize * 0.08}
-                L ${mStyle.iconSize * 0.52} ${mStyle.iconSize * 0.08}
-                Z
-              `}
-              fill={mStyle.text}
-            />
-          </G>
+      <Svg width={w} height={h + 3} viewBox={`0 0 ${w} ${h + 3}`}>
+        <Ellipse cx={cx} cy={tip + 1} rx={head * 0.17} ry={2} fill="rgba(0,0,0,0.28)" />
+        {mStyle.selected && <Circle cx={cx} cy={cy} r={r + ring - 0.5} fill={mStyle.fill} opacity={0.22} />}
+        <Path d={body} fill={mStyle.fill} stroke="#FFFFFF" strokeWidth={2} strokeLinejoin="round" />
+        {mStyle.glyph === "check" ? (
+          <Path d={`M ${cx - g} ${cy + g * 0.05} L ${cx - g * 0.3} ${cy + g * 0.75} L ${cx + g} ${cy - g * 0.7}`}
+            stroke={mStyle.ink} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        ) : mStyle.glyph === "cross" ? (
+          <Path d={`M ${cx - g * 0.8} ${cy - g * 0.8} L ${cx + g * 0.8} ${cy + g * 0.8} M ${cx + g * 0.8} ${cy - g * 0.8} L ${cx - g * 0.8} ${cy + g * 0.8}`}
+            stroke={mStyle.ink} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+        ) : mStyle.glyph === "flag" ? (
+          <Path d={`M ${cx - g * 0.7} ${cy + g} L ${cx - g * 0.7} ${cy - g} L ${cx + g * 0.9} ${cy - g * 0.45} L ${cx - g * 0.7} ${cy + g * 0.1}`}
+            stroke={mStyle.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill={mStyle.ink} />
         ) : (
           <SvgText
             x={cx}
-            y={cy + 1}
+            y={cy + 0.5}
             textAnchor="middle"
             alignmentBaseline="central"
-            fontSize={isSelected ? 14 : 12}
-            fontWeight="800"
-            fill={mStyle.text}
+            fontSize={head * (String(label).length > 1 ? 0.4 : 0.46)}
+            fontWeight="700"
+            fill={mStyle.ink}
           >
             {String(label)}
           </SvgText>
@@ -476,64 +364,32 @@ export default function MapTabScreen() {
   // Done means it happened: a no-show is finished but not done.
   const completedCount = jobStops.filter((st) => getStopProgress(st) === 'completed').length;
 
+  // One color per state, kept the same when a pin is selected: selecting makes a pin larger,
+  // it never repaints it, so the map still tells the truth about every stop.
+  //   still to do  dark, with the stop number
+  //   done         green, with a check
+  //   no-show      red, with a cross
+  //   skipped      gray, with a cross
+  //   partly done  orange, with the stop number
+  //   start, end   gray flag, smaller
   const getMarkerStyle = (group: GroupedRouteStop, index: number): PinStyle => {
-    const isSelected = safeSelectedIndex === index;
-    const isTerminal = group.kind === "start" || group.kind === "end";
-
-    if (isTerminal) {
-      return {
-        bg: isSelected ? "#30D158" : "#4A5568",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
-        size: isSelected ? 38 : 32,
-        icon: "home" as const,
-        iconSize: isSelected ? 16 : 13,
-        glow: isSelected,
-      };
+    const selected = safeSelectedIndex === index;
+    const size = selected ? 40 : 30;
+    if (group.kind === "start" || group.kind === "end") {
+      return { fill: "#8E8E93", ink: "#FFFFFF", size: selected ? 36 : 24, glyph: "flag", selected };
     }
-    if (group.progress === "completed") {
-      return {
-        bg: isSelected ? "#30D158" : "#FFFFFF",
-        border: isSelected ? "#FFFFFF" : "#30D158",
-        text: "#000000",
-        size: isSelected ? 38 : 32,
-        icon: undefined,
-        iconSize: 0,
-        glow: isSelected,
-      };
+    switch (group.progress) {
+      case "completed":
+        return { fill: "#248A3D", ink: "#FFFFFF", size, glyph: "check", selected };
+      case "failed":
+        return { fill: "#D70015", ink: "#FFFFFF", size, glyph: "cross", selected };
+      case "skipped":
+        return { fill: "#8E8E93", ink: "#FFFFFF", size, glyph: "cross", selected };
+      case "partial":
+        return { fill: "#C76A00", ink: "#FFFFFF", size, glyph: "number", selected };
+      default:
+        return { fill: "#1C1C1E", ink: "#FFFFFF", size, glyph: "number", selected };
     }
-    if (group.progress === "failed") {
-      return {
-        bg: isSelected ? "#30D158" : "#FF453A",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
-        size: isSelected ? 38 : 32,
-        icon: undefined,
-        iconSize: 0,
-        glow: isSelected,
-      };
-    }
-    if (group.progress === "skipped") {
-      return {
-        bg: isSelected ? "#30D158" : "#636366",
-        border: "#FFFFFF",
-        text: isSelected ? "#000000" : "#FFFFFF",
-        size: isSelected ? 38 : 32,
-        icon: undefined,
-        iconSize: 0,
-        glow: isSelected,
-      };
-    }
-    // pending / partial
-    return {
-      bg: isSelected ? "#30D158" : "#FF9F0A",
-      border: "#FFFFFF",
-      text: isSelected ? "#000000" : "#FFFFFF",
-      size: isSelected ? 38 : 32,
-      icon: undefined,
-      iconSize: 0,
-      glow: isSelected,
-    };
   };
 
   if (isLoading) {
@@ -809,6 +665,8 @@ export default function MapTabScreen() {
             label: `${getKindLabel(group.kind, template)} ${group.displayNumber ?? index + 1}`,
             onPress: () => zoomToGroup(group, index),
             tracksViewChanges: tracksChanges,
+            // The selected pin is always on top; stops still to do sit above finished ones.
+            zIndex: isSelected ? 1000 : group.progress === "pending" || group.progress === "partial" ? 500 - index : index,
             content: (
               <PureMarkerPin
                 mStyle={mStyle}

@@ -25,11 +25,12 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
     >
       {coordinates.length > 1 && (
         <>
-          <Polyline coordinates={coordinates} strokeColor="rgba(48,209,88,0.15)" strokeWidth={10} />
+          {/* A blue line with a white edge: the color every driver already reads as "the way to go". */}
+          <Polyline coordinates={coordinates} strokeColor="#FFFFFF" strokeWidth={7} />
           <Polyline
             coordinates={coordinates}
-            strokeColor="#30D158"
-            strokeWidth={3.5}
+            strokeColor="#007AFF"
+            strokeWidth={4}
             lineDashPattern={Platform.OS === 'android' ? [12, 6] : undefined}
           />
         </>
@@ -41,6 +42,7 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
           onPress={marker.onPress}
           anchor={{ x: 0.5, y: 1 }}
           tracksViewChanges={marker.tracksViewChanges}
+          zIndex={marker.zIndex}
         >
           {marker.content}
         </Marker>
