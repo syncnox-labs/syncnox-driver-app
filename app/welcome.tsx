@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, Animated, StatusBar, ImageBackground, ImageSourcePropType, StyleSheet } from "react-native";
+import { View, Text, Animated, StatusBar, Image, ImageSourcePropType, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -8,10 +8,12 @@ import SyncnoxMark from "@/components/SyncnoxMark";
 import { BG, G_DEEP, LABEL, TEXT } from "@/constants/theme";
 
 /**
- * The photo behind the welcome screen. Null until an approved, licensed photo is added at
- * assets/images/welcome-hero.jpg; the screen then falls back to the brand gradient.
+ * The photo behind the welcome screen: a white Sprinter van at sunset.
+ * Source: Unsplash (unsplash.com/photos/p_ILi6tlMwM), free to use under the Unsplash License.
+ * Cropped, and the other company's lettering on the van was removed.
+ * Set to null to fall back to the brand gradient.
  */
-const HERO: ImageSourcePropType | null = null;
+const HERO: ImageSourcePropType | null = require("../assets/images/welcome-hero.jpg");
 
 /**
  * Welcome: one photo, one sentence, one action.
@@ -32,8 +34,8 @@ export default function WelcomeScreen() {
 
   const fadeToPage = (
     <LinearGradient
-      colors={["rgba(0,0,0,0.35)", "rgba(0,0,0,0)", "rgba(0,0,0,0.72)", BG]}
-      locations={[0, 0.28, 0.72, 1]}
+      colors={["rgba(0,0,0,0.45)", "rgba(0,0,0,0)", "rgba(0,0,0,0.15)", "rgba(0,0,0,0.8)", BG]}
+      locations={[0, 0.22, 0.5, 0.72, 0.9]}
       style={StyleSheet.absoluteFill}
     />
   );
@@ -43,11 +45,18 @@ export default function WelcomeScreen() {
       <StatusBar barStyle="light-content" />
 
       {/* Hero: the photo, or the brand gradient until a photo is approved */}
-      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: "68%" }}>
+      <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: "74%", overflow: "hidden" }}>
         {HERO ? (
-          <ImageBackground source={HERO} resizeMode="cover" style={{ flex: 1 }} accessibilityIgnoresInvertColors>
+          <>
+            <Image
+              source={HERO}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+              accessibilityLabel="A passenger van parked at sunset"
+              style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }}
+            />
             {fadeToPage}
-          </ImageBackground>
+          </>
         ) : (
           <LinearGradient colors={["#103B27", G_DEEP, BG]} locations={[0, 0.45, 1]} style={{ flex: 1 }} />
         )}
