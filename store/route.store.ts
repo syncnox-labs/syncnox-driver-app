@@ -210,6 +210,13 @@ export const useRouteStore = create<RouteState>((set, get) => ({
         routesOwnerId: ownerId,
         tenantTimezone: response.data.tenant_timezone ?? null,
       });
+
+      // Tell the server which routes have now reached this phone. Until this ran, a route went from
+      // "shared" straight to "in progress" and nobody could know the driver had received it.
+      // It is sent once per route (the status changes), and a failure here never blocks the driver.
+      for (const route of sanitizedRoutes) {
+        if (route.assignment_status === 'pending') void get().acknowledgeRoute(route.route_id);
+      }
     } catch (e: any) {
       if (revision !== routesFetchRevision || useAuthStore.getState().activationCode !== activationCode) return;
       const is404 = e?.response?.status === 404;

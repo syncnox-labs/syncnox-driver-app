@@ -98,6 +98,8 @@ export interface DepotInfo {
 export interface AssignedRoute {
   route_id: number;
   name?: string;
+  /** A label the server writes itself ("Worker Shuttle Route (GO Leg)", "Vehicle changed"). Not a dispatcher's note: do not show it as one. */
+  additional_notes?: string | null;
   scheduled_date?: string;
   total_distance_meters?: number;
   total_duration_seconds?: number;
