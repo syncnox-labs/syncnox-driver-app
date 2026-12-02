@@ -31,11 +31,15 @@ import { formatTime } from './homeScreen.utils';
 
 type Choice = 'completed' | 'failed' | 'pending';
 
+const SEP = 'rgba(84,84,88,0.65)';
+const FILL = 'rgba(118,118,128,0.24)'; // the gray iOS uses for quiet buttons
+const LABEL = '#98989F';
+
 const COLORS = {
-  completed: '#5EC299',
-  failed: '#F2726E',
-  pending: '#F2B84B',
-  skipped: '#9AA6A0',
+  completed: '#30D158',
+  failed: '#FF453A',
+  pending: '#FF9F0A',
+  skipped: '#98989F',
 };
 
 interface Props {
@@ -137,63 +141,52 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
   function PassengerRow({ p, isLast }: { p: StopPassenger; isLast: boolean }) {
     const skipped = p.progress === 'skipped';
     const choice = draft[p.stopId];
+    const facts = [
+      p.isTeamLeader ? 'Team leader (you)' : null,
+      p.candidateId ? `ID ${p.candidateId}` : null,
+      // The workplace time is the shift, not this stop: say so, or it reads as a second arrival time.
+      p.pickupTime ? `Shift ${formatTime(p.pickupTime)}` : null,
+      !sharedWorkplace ? p.workplace : null,
+    ].filter(Boolean);
     return (
-      <View
-        style={{
-          paddingVertical: 12,
-          borderBottomWidth: isLast ? 0 : 1,
-          borderBottomColor: 'rgba(255,255,255,0.05)',
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#F2F5F3', fontSize: 17, fontWeight: '600' }} numberOfLines={1}>
+      <View style={{ paddingVertical: 14, paddingRight: 16, borderBottomWidth: isLast ? 0 : 0.5, borderBottomColor: SEP }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600' }} numberOfLines={1}>
               {p.name}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
-              {p.isTeamLeader && (
-                <Text style={{ color: '#5EC299', fontSize: 13, fontWeight: '700' }}>Team Leader (You)</Text>
-              )}
-              {!!p.candidateId && (
-                <Text style={{ color: '#9AA6A0', fontSize: 13 }}>ID {p.candidateId}</Text>
-              )}
-              {!!p.pickupTime && (
-                <Text style={{ color: '#9AA6A0', fontSize: 13 }}>{formatTime(p.pickupTime)}</Text>
-              )}
-            </View>
+            {facts.length > 0 && (
+              <Text style={{ color: LABEL, fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+                {facts.join(' · ')}
+              </Text>
+            )}
           </View>
           {!!p.phone && (
             <TouchableOpacity
               onPress={() => Linking.openURL(`tel:${p.phone}`)}
               accessibilityRole="button"
               accessibilityLabel={`Call ${p.name}`}
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 24,
-                backgroundColor: 'rgba(125,181,255,0.12)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: FILL, alignItems: 'center', justifyContent: 'center' }}
               activeOpacity={0.7}
             >
-              <Ionicons name="call" size={20} color="#7DB5FF" />
+              <Ionicons name="call" size={19} color="#30D158" />
             </TouchableOpacity>
           )}
         </View>
 
         {skipped ? (
-          <Text style={{ color: COLORS.skipped, fontSize: 14, marginTop: 8 }}>
+          <Text style={{ color: LABEL, fontSize: 15, lineHeight: 20, marginTop: 8 }}>
             Skipped: passenger did not board
           </Text>
         ) : notBoarded.has(p.stopId) && choice === 'pending' ? (
-          <Text style={{ color: COLORS.pending, fontSize: 14, marginTop: 8 }}>
+          <Text style={{ color: COLORS.pending, fontSize: 15, lineHeight: 20, marginTop: 8 }}>
             Not boarded yet. Record the pickup first.
           </Text>
         ) : (
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
             {(['completed', 'failed'] as Choice[]).map((c) => {
               const active = choice === c;
+              const ink = active ? (c === 'completed' ? '#000000' : '#FFFFFF') : '#FFFFFF';
               return (
                 <TouchableOpacity
                   key={c}
@@ -205,18 +198,19 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                   accessibilityLabel={`${choiceLabel(c)}: ${p.name}`}
                   style={{
                     flex: 1,
-                    minHeight: 48,
+                    height: 44,
+                    flexDirection: 'row',
+                    gap: 6,
                     justifyContent: 'center',
-                    paddingVertical: 12,
-                    borderRadius: 10,
                     alignItems: 'center',
-                    borderWidth: 1,
-                    borderColor: active ? COLORS[c] : 'rgba(255,255,255,0.08)',
-                    backgroundColor: active ? `${COLORS[c]}22` : 'transparent',
+                    borderRadius: 12,
+                    // A chosen answer is a solid color; an open one is quiet gray.
+                    backgroundColor: active ? COLORS[c] : FILL,
                   }}
                 >
-                  <Text style={{ color: active ? COLORS[c] : '#C7C7CC', fontSize: 16, fontWeight: '700' }}>
-                    {active ? '✓ ' : ''}{choiceLabel(c)}
+                  {active && <Ionicons name={c === 'completed' ? 'checkmark' : 'close'} size={17} color={ink} />}
+                  <Text style={{ color: ink, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: active ? '600' : '400' }}>
+                    {choiceLabel(c)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -227,189 +221,148 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
     );
   }
 
+  // One workplace for everyone at this stop is said once, at the top, not on every row.
+  const workplaces = Array.from(new Set(passengers.map((p) => p.workplace).filter(Boolean)));
+  const sharedWorkplace = workplaces.length === 1 ? workplaces[0] : undefined;
+
+  const summary = [
+    counts.completed ? `${counts.completed} ${doneLabel.toLowerCase()}` : null,
+    counts.failed ? `${counts.failed} ${failLabel.toLowerCase()}` : null,
+    counts.pending ? `${counts.pending} not recorded` : null,
+  ].filter(Boolean).join(' · ');
+
   const confirmLabel =
     changes.length === 0
       ? counts.pending > 0 ? 'Choose for each passenger' : 'No changes'
       // Every change clears a record: say that it is an undo, not a confirmation of nothing.
       : changes.every((p) => draft[p.stopId] === 'pending')
-        ? `Undo (${changes.length} set back to not recorded)`
+        ? `Undo ${changes.length} ${changes.length === 1 ? 'record' : 'records'}`
       : isPickup
-        ? `Confirm Boarding (${counts.completed} boarded${counts.failed ? `, ${counts.failed} no-show` : ''})`
-        : `Confirm Drop-off (${counts.completed} dropped off${counts.failed ? `, ${counts.failed} issue` : ''})`;
+        ? 'Confirm boarding'
+        : 'Confirm drop-off';
+  const canConfirm = changes.length > 0 && !isSubmitting;
 
   return (
     <GradientBackground isBlack>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            borderBottomWidth: 1,
-            borderBottomColor: 'rgba(255,255,255,0.04)',
-          }}
-        >
+        <View style={{ height: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center' }}>
           <TouchableOpacity
             onPress={() => router.back()}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 12,
-              backgroundColor: 'rgba(255,255,255,0.05)',
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 12,
-            }}
-            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Back to stops"
+            style={{ height: 44, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 4 }}
+            activeOpacity={0.6}
           >
-            <Ionicons name="arrow-back" size={18} color="#5EC299" />
+            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 22, letterSpacing: -0.41 }}>Stops</Text>
           </TouchableOpacity>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: '#F2F5F3', fontSize: 17, fontWeight: '700' }}>{kindLabel}</Text>
-            <Text style={{ color: '#9AA6A0', fontSize: 14 }} numberOfLines={1}>
-              {route.leg ? `${route.leg} • ` : ''}
-              {route.name ?? `Route #${route.route_id}`}
-            </Text>
-          </View>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-          <View
-            style={{
-              margin: 16,
-              backgroundColor: '#131A16',
-              borderRadius: 16,
-              padding: 16,
-              borderWidth: 1,
-              borderColor: 'rgba(94,194,153,0.1)',
-            }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ color: '#F2F5F3', fontSize: 18, fontWeight: '800' }}>
-                {passengers.length} {passengers.length === 1 ? 'passenger' : 'passengers'}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+          {/* ── What, when, where: in that order ── */}
+          <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
+            <Text style={{ color: LABEL, fontSize: 13, lineHeight: 18, letterSpacing: 0.4, textTransform: 'uppercase' }}>
+              {kindLabel} · {passengers.length} {passengers.length === 1 ? 'passenger' : 'passengers'}
+            </Text>
+            {!!first.planned_arrival_time && (
+              <Text style={{ color: '#FFFFFF', fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.37, fontVariant: ['tabular-nums'] }}>
+                {formatTime(first.planned_arrival_time)}
               </Text>
-              {!!first.planned_arrival_time && (
-                <Text style={{ color: '#5EC299', fontSize: 14, fontWeight: '700' }}>
-                  {formatTime(first.planned_arrival_time)}
-                </Text>
-              )}
-            </View>
+            )}
             {!!address && (
-              <Text style={{ color: '#E5ECE9', fontSize: 14, lineHeight: 20, marginTop: 8 }}>{address}</Text>
+              <Text style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 22, letterSpacing: -0.41, marginTop: 6 }}>{address}</Text>
+            )}
+            {!!sharedWorkplace && (
+              <Text style={{ color: LABEL, fontSize: 15, lineHeight: 20, marginTop: 2 }}>Works at {sharedWorkplace}</Text>
             )}
             {!!waiting && (
-              <Text style={{ color: '#F2B84B', fontSize: 14, fontWeight: '600', marginTop: 8 }}>
-                ⏱ Scheduled wait: {waiting} (
-                {first.waiting_position === 'right' ? 'at the next stop' : 'at this stop'})
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                <Ionicons name="time-outline" size={15} color="#FF9F0A" />
+                <Text style={{ color: '#FF9F0A', fontSize: 15, lineHeight: 20, flex: 1 }}>
+                  Planned wait of {waiting} {first.waiting_position === 'right' ? 'at the next stop' : 'at this stop'}
+                </Text>
+              </View>
             )}
-            <NavigateButton onPress={handleNavigate} style={{ marginTop: 14 }} />
+            <NavigateButton onPress={handleNavigate} style={{ marginTop: 18 }} />
           </View>
 
-          <View style={{ marginHorizontal: 16 }}>
-            <Text
-              style={{
-                color: 'rgba(229,236,233,0.35)',
-                fontSize: 12,
-                fontWeight: '700',
-                letterSpacing: 1.5,
-                marginBottom: 10,
-              }}
-            >
-              PASSENGERS ({counts.completed} {doneLabel.toUpperCase()} · {counts.failed} {failLabel.toUpperCase()} ·{' '}
-              {counts.pending} NOT RECORDED)
-            </Text>
-            {open.length > 1 && (
-              <TouchableOpacity
-                onPress={markAll}
-                disabled={isSubmitting}
-                activeOpacity={0.8}
-                accessibilityRole="button"
-                accessibilityLabel={allDone ? 'Clear all' : `Mark all ${open.length} as ${doneLabel}`}
-                style={{
-                  minHeight: 52,
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  borderRadius: 12,
-                  marginBottom: 10,
-                  borderWidth: 1,
-                  borderColor: allDone ? 'rgba(255,255,255,0.12)' : '#5EC299',
-                  backgroundColor: allDone ? 'transparent' : 'rgba(94,194,153,0.14)',
-                }}
-              >
-                <Text style={{ color: allDone ? '#C7C7CC' : '#5EC299', fontSize: 16, fontWeight: '800' }}>
-                  {allDone ? 'Clear all' : `All ${open.length} ${doneLabel.toLowerCase()}`}
-                </Text>
-              </TouchableOpacity>
-            )}
-            <View
-              style={{
-                backgroundColor: '#131A16',
-                borderRadius: 16,
-                paddingHorizontal: 14,
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.08)',
-              }}
-            >
+          <View style={{ marginHorizontal: 20, marginTop: 28 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 7 }}>
+              <Text style={{ color: LABEL, fontSize: 13, lineHeight: 18 }}>PASSENGERS</Text>
+              {open.length > 1 && (
+                <TouchableOpacity
+                  onPress={markAll}
+                  disabled={isSubmitting}
+                  hitSlop={14}
+                  activeOpacity={0.6}
+                  accessibilityRole="button"
+                  accessibilityLabel={allDone ? 'Clear all' : `Mark all ${open.length} as ${doneLabel}`}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '600' }}>
+                    {allDone ? 'Clear all' : `All ${open.length} ${doneLabel.toLowerCase()}`}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <View style={{ backgroundColor: '#1C1C1E', borderRadius: 16, paddingLeft: 16 }}>
               {passengers.map((p, i) => (
                 <PassengerRow key={p.stopId} p={p} isLast={i === passengers.length - 1} />
               ))}
             </View>
+            {!!summary && (
+              <Text style={{ color: LABEL, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 7, fontVariant: ['tabular-nums'] }}>
+                {summary}
+              </Text>
+            )}
           </View>
 
           {passengers.some((p) => !!p.notes) && (
-            <View style={{ marginHorizontal: 16, marginTop: 16 }}>
-              <Text style={{ color: 'rgba(229,236,233,0.35)', fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginBottom: 10 }}>
-                NOTES
-              </Text>
-              <View style={{ backgroundColor: '#131A16', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+            <View style={{ marginHorizontal: 20, marginTop: 28 }}>
+              <Text style={{ color: LABEL, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginBottom: 7 }}>NOTES</Text>
+              <View style={{ backgroundColor: '#1C1C1E', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}>
                 {passengers.filter((p) => !!p.notes).map((p) => (
-                  <Text key={p.stopId} style={{ color: 'rgba(229,236,233,0.7)', fontSize: 15, lineHeight: 19, marginBottom: 4 }}>
-                    {p.name}: {p.notes}
+                  <Text key={p.stopId} style={{ color: '#FFFFFF', fontSize: 17, lineHeight: 22, letterSpacing: -0.41 }}>
+                    <Text style={{ color: LABEL }}>{p.name}  </Text>
+                    {p.notes}
                   </Text>
                 ))}
               </View>
             </View>
           )}
+        </ScrollView>
 
+        {/* ── The confirm action stays under the thumb, whatever the list length ── */}
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 12, borderTopWidth: 0.5, borderTopColor: SEP, backgroundColor: '#000000' }}>
+          {changes.length > 0 && counts.pending > 0 && (
+            <Text style={{ color: '#FF9F0A', fontSize: 13, lineHeight: 18, textAlign: 'center', marginBottom: 8 }}>
+              {counts.pending} {counts.pending === 1 ? 'passenger is' : 'passengers are'} not recorded yet.
+            </Text>
+          )}
           <TouchableOpacity
             onPress={handleConfirm}
-            disabled={isSubmitting || changes.length === 0}
-            activeOpacity={0.8}
+            disabled={!canConfirm}
+            activeOpacity={0.85}
+            accessibilityRole="button"
             style={{
-              marginHorizontal: 16,
-              marginTop: 24,
-              paddingVertical: 15,
+              height: 50,
               borderRadius: 14,
               alignItems: 'center',
-              backgroundColor: changes.length === 0 ? 'rgba(255,255,255,0.06)' : '#5EC299',
+              justifyContent: 'center',
+              backgroundColor: changes.length === 0 ? '#1C1C1E' : '#FFFFFF',
               opacity: isSubmitting ? 0.6 : 1,
             }}
           >
             {isSubmitting ? (
-              <ActivityIndicator size="small" color="#04120B" />
+              <ActivityIndicator size="small" color="#000000" />
             ) : (
-              <Text
-                style={{
-                  color: changes.length === 0 ? '#9AA6A0' : '#04120B',
-                  fontSize: 15,
-                  fontWeight: '800',
-                }}
-              >
+              <Text style={{ color: changes.length === 0 ? '#636366' : '#000000', fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600' }}>
                 {confirmLabel}
               </Text>
             )}
           </TouchableOpacity>
-          {changes.length > 0 && counts.pending > 0 && (
-            <Text style={{ color: '#F2B84B', fontSize: 14, textAlign: 'center', marginTop: 10, marginHorizontal: 16 }}>
-              {counts.pending} {counts.pending === 1 ? 'passenger is' : 'passengers are'} not recorded yet.
-            </Text>
-          )}
-        </ScrollView>
+        </View>
       </SafeAreaView>
     </GradientBackground>
   );
 }
-

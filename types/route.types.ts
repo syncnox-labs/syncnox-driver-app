@@ -23,6 +23,9 @@ export interface StopJob {
 }
 
 export interface WorkerShuttleDetail {
+  /** The workplace the passenger is driven to or from. Sent by the server; shown so the driver knows the site by name. */
+  client_name?: string;
+  client_phone?: string;
   candidate_id?: string;
   candidate_name?: string;
   candidate_phone?: string;

@@ -165,7 +165,9 @@ export interface StopPassenger {
   phone?: string;
   candidateId?: string;
   notes?: string;
+  /** The time the workplace expects this passenger (client_pick_up_time): the shift time, not the stop time. */
   pickupTime?: string;
+  workplace?: string;
   isTeamLeader: boolean;
   progress: StopProgress;
 }
@@ -183,6 +185,7 @@ export function getStopPassenger(stop: RouteStop): StopPassenger {
     candidateId: ws?.candidate_id || ws?.quant_id,
     notes: ws?.notes || job?.additional_notes,
     pickupTime: ws?.client_pick_up_time,
+    workplace: ws?.client_name || undefined,
     isTeamLeader: !!stop.is_team_leader_self_job || !!own?.is_team_leader_self_job,
     progress: getStopProgress(stop),
   };

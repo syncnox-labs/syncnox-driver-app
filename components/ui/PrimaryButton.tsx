@@ -33,25 +33,27 @@ export default function PrimaryButton({
       loading={loading}
       style={[
         {
-          borderRadius: 16,
-          height: 56,
+          borderRadius: 14,
+          height: 50,
           justifyContent: 'center',
         },
         variant === 'outline' && {
-          borderColor: '#5EC299',
-          borderWidth: 1.5,
+          borderColor: 'rgba(84,84,88,0.65)',
+          borderWidth: 0.5,
         },
         style,
       ]}
-      contentStyle={{ height: 56 }}
+      contentStyle={{ height: 50 }}
       labelStyle={{
         fontSize: 17,
-        fontWeight: '700',
-        letterSpacing: -0.2,
-        color: variant === 'filled' ? '#0A0E0C' : '#5EC299',
+        lineHeight: 22,
+        fontWeight: '600',
+        letterSpacing: -0.41,
+        color: variant === 'filled' ? '#000000' : '#FFFFFF',
       }}
-      buttonColor={variant === 'filled' ? '#5EC299' : 'transparent'}
-      rippleColor="rgba(94,194,153,0.25)"
+      // The main action is white, so it is never read as a status color.
+      buttonColor={variant === 'filled' ? '#FFFFFF' : 'transparent'}
+      rippleColor="rgba(0,0,0,0.12)"
     >
       {label}
     </PaperButton>

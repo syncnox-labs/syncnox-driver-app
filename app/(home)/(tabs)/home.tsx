@@ -25,38 +25,26 @@ import {
 } from '@/utils/shuttleRoute.utils';
 
 // ─── Design Tokens ───────────────────────────────────────────────────────────
-const G = '#5EC299';
-const CARD = '#131A16';
-const LABEL = '#9AA6A0';
+const G = '#30D158';
+const CARD = '#1C1C1E';
+const LABEL = '#98989F';
 const SEP = 'rgba(255,255,255,0.08)';
-const AMBER = '#F2B84B';
-const BLUE = '#7DB5FF';
+const AMBER = '#FF9F0A';
+const BLUE = '#0A84FF';
 
 type RouteTab = 'active' | 'upcoming' | 'done';
 
 // ─── Status Pill ─────────────────────────────────────────────────────────────
 function StatusPill({ status }: { status: string }) {
-  if (status === 'in_progress')
-    return (
-      <View style={{ backgroundColor: 'rgba(94,194,153,0.12)', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 20 }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: G }}>In Progress</Text>
-      </View>
-    );
-  if (status === 'upcoming' || status === 'acknowledged')
-    return (
-      <View style={{ backgroundColor: 'rgba(125,181,255,0.12)', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 20 }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: BLUE }}>Scheduled</Text>
-      </View>
-    );
-  if (status === 'completed')
-    return (
-      <View style={{ backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 20 }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: LABEL }}>Done</Text>
-      </View>
-    );
+  const [color, label] =
+    status === 'in_progress' ? [G, 'In progress']
+    : status === 'upcoming' || status === 'acknowledged' ? [BLUE, 'Scheduled']
+    : status === 'completed' ? [LABEL, 'Done']
+    : [LABEL, 'Ready'];
   return (
-    <View style={{ backgroundColor: 'rgba(255,255,255,0.06)', paddingHorizontal: 9, paddingVertical: 2, borderRadius: 20 }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: LABEL }}>Ready</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: color }} />
+      <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL }}>{label}</Text>
     </View>
   );
 }
@@ -65,7 +53,7 @@ function StatusPill({ status }: { status: string }) {
 function ChevronRight() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M6 4l4 4-4 4" stroke="#2A3530" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 4l4 4-4 4" stroke="#636366" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -124,11 +112,12 @@ function firstStopTimestamp(route: AssignedRoute): string {
 
 function formatVehicleChip(vehicle?: AssignedRoute['vehicle'] | null): string | null {
   if (!vehicle) return null;
-  if (vehicle.vehicle_summary) return vehicle.vehicle_summary;
+  // The server joins with bullets; the app uses one separator everywhere.
+  if (vehicle.vehicle_summary) return vehicle.vehicle_summary.replace(/\s*•\s*/g, ' · ');
   const parts = [vehicle.name];
   if (vehicle.license_plate) parts.push(vehicle.license_plate);
   if (vehicle.capacity) parts.push(`${vehicle.capacity} seats`);
-  return parts.filter(Boolean).join(' • ') || null;
+  return parts.filter(Boolean).join(' · ') || null;
 }
 
 // ─── Single Route Card ────────────────────────────────────────────────────────
@@ -160,7 +149,8 @@ function RouteCard({
   const passengerCount = uniquePassengerIds.size || jobStops.length;
 
   const totalActions = jobStops.length > 0 ? jobStops.length : visitGroups.length;
-  const completedActions = (jobStops.length > 0 ? jobStops : allStops).filter(isStopFinished).length;
+  // The bar fills only for what was actually done: a no-show does not move it.
+  const completedActions = (jobStops.length > 0 ? jobStops : allStops).filter((s) => getStopProgress(s) === 'completed').length;
   const totalStops = visitGroups.length > 0 ? visitGroups.length : allStops.length;
   const pct = totalActions > 0 ? (completedActions / totalActions) * 100 : 0;
   const isActive = tab === 'active';
@@ -207,29 +197,18 @@ function RouteCard({
   const pillStatus = isInProgress ? 'in_progress' : tab === 'done' ? 'completed' : route.assignment_status === 'acknowledged' && isUpcoming ? 'upcoming' : tab;
 
   return (
-    <View style={{ backgroundColor: CARD, borderRadius: 20, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: SEP }}>
-      <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={{ padding: 16, paddingBottom: 14 }}>
+    <View style={{ backgroundColor: CARD, borderRadius: 16, marginBottom: 12, overflow: 'hidden' }}>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={{ padding: 20, paddingBottom: 16 }}>
         {/* When, first: the start time is the first thing a driver needs. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             {legLabel && (
-              <View
-                style={{
-                  backgroundColor: legLabel === 'GO' ? 'rgba(94,194,153,0.14)' : 'rgba(125,181,255,0.16)',
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: 8,
-                }}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '700', letterSpacing: 0.4, color: legLabel === 'GO' ? G : BLUE }}>
-                  {legLabel === 'GO' ? 'TO WORK' : legLabel === 'RETURN' ? 'RETURN' : legLabel}
-                </Text>
-              </View>
+              <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: legLabel === 'GO' ? G : BLUE }}>
+                {legLabel === 'GO' ? 'TO WORK' : legLabel === 'RETURN' ? 'RETURN' : legLabel}
+              </Text>
             )}
             {route.is_team_leader && (
-              <View style={{ backgroundColor: 'rgba(242,184,75,0.14)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: AMBER }}>Team Leader</Text>
-              </View>
+              <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: AMBER }}>TEAM LEADER</Text>
             )}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -240,47 +219,47 @@ function RouteCard({
 
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ fontSize: 13, fontWeight: '600', color: LABEL, letterSpacing: 0.6, marginBottom: 2 }}>
-              {isInProgress ? 'PLANNED START' : 'STARTS'}
+            <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL, marginBottom: 0 }}>
+              {isInProgress ? 'Planned start' : 'Starts'}
             </Text>
-            <Text style={{ fontSize: 34, lineHeight: 38, fontWeight: '800', color: '#F2F5F3', letterSpacing: -1 }}>
+            <Text style={{ fontSize: 40, lineHeight: 46, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.2, fontVariant: ['tabular-nums'] }}>
               {startLabel}
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-            <Text style={{ fontSize: 16, fontWeight: '600', color: '#F2F5F3' }}>{dateLabel}</Text>
-            <Text style={{ fontSize: 15, color: LABEL, marginTop: 2 }}>
+            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.41 }}>{dateLabel}</Text>
+            <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, fontVariant: ['tabular-nums'] }}>
               {endLabel ? `until ${endLabel}` : durationLabel !== '—' ? durationLabel : ''}
             </Text>
           </View>
         </View>
 
-        <Text style={{ fontSize: 16, color: '#F2F5F3', marginTop: 14 }} numberOfLines={1}>
+        <Text style={{ fontSize: 17, lineHeight: 22, color: '#FFFFFF', marginTop: 16, letterSpacing: -0.41 }} numberOfLines={1}>
           {[
             isShuttle ? `${passengerCount} ${passengerCount === 1 ? 'passenger' : 'passengers'}` : `${totalActions} ${totalActions === 1 ? 'job' : 'jobs'}`,
             `${totalStops} ${totalStops === 1 ? 'stop' : 'stops'}`,
             distanceMi !== '—' ? distanceMi : null,
           ].filter(Boolean).join(' · ')}
         </Text>
-        <Text style={{ fontSize: 15, color: LABEL, marginTop: 4, marginBottom: !isUpcoming ? 14 : 0 }} numberOfLines={1}>
+        <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, marginTop: 2, marginBottom: !isUpcoming ? 16 : 0 }} numberOfLines={1}>
           {[vehicleChip, routeName].filter(Boolean).join(' · ')}
         </Text>
 
         {isInProgress && nextVisitLabel && (
-          <View style={{ backgroundColor: '#1B2420', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 14 }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: G, letterSpacing: 0.6, marginBottom: 2 }}>NEXT</Text>
-            <Text style={{ fontSize: 16, color: '#F2F5F3' }} numberOfLines={1}>{nextVisitLabel}</Text>
+          <View style={{ borderTopWidth: 0.5, borderTopColor: SEP, paddingTop: 12, marginBottom: 14 }}>
+            <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL }}>Next stop</Text>
+            <Text style={{ fontSize: 17, lineHeight: 22, color: '#FFFFFF', letterSpacing: -0.41 }} numberOfLines={1}>{nextVisitLabel}</Text>
           </View>
         )}
 
         {/* Progress bar — active + done only */}
         {!isUpcoming && (
-          <View style={{ height: 3, backgroundColor: '#1B2420', borderRadius: 99, overflow: 'hidden' }}>
+          <View style={{ height: 4, backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 2, overflow: 'hidden' }}>
             <View
               style={{
                 height: '100%',
                 width: `${pct}%`,
-                backgroundColor: tab === 'done' ? '#2A3530' : G,
+                backgroundColor: tab === 'done' ? '#3A3A3C' : G,
                 borderRadius: 99,
               }}
             />
@@ -290,33 +269,33 @@ function RouteCard({
 
       {/* Start / Continue CTA — active routes */}
       {isActive && (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
+        <View style={{ paddingHorizontal: 20, paddingBottom: 20 }}>
           <TouchableOpacity
             onPress={onStart}
             disabled={startingRouteId !== null}
             activeOpacity={0.85}
             style={{
-              height: 54,
-              borderRadius: 16,
-              backgroundColor: isInProgress ? 'rgba(94,194,153,0.1)' : G,
+              height: 50,
+              borderRadius: 14,
+              backgroundColor: '#FFFFFF',
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 8,
-              borderWidth: isInProgress ? 1.5 : 0,
-              borderColor: isInProgress ? 'rgba(94,194,153,0.25)' : 'transparent',
               opacity: isStarting ? 0.6 : 1,
             }}
           >
-            {isStarting ? <ActivityIndicator size="small" color="#04120B" /> : <PlayIcon color={isInProgress ? G : '#04120B'} />}
+            {isStarting && <ActivityIndicator size="small" color="#000000" />}
             <Text
               style={{
                 fontSize: 17,
-                fontWeight: '700',
-                color: isInProgress ? G : '#04120B',
+                lineHeight: 22,
+                fontWeight: '600',
+                letterSpacing: -0.41,
+                color: '#000000',
               }}
             >
-              {isStarting ? 'Starting…' : isInProgress ? 'Continue Route' : 'Start Route'}
+              {isStarting ? 'Starting…' : isInProgress ? 'Continue route' : 'Start route'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -326,7 +305,7 @@ function RouteCard({
       {isUpcoming && groups.length > 0 && (
         <View
           style={{
-            borderTopWidth: 1,
+            borderTopWidth: 0.5,
             borderTopColor: SEP,
             paddingHorizontal: 16,
             paddingVertical: 10,
@@ -356,7 +335,7 @@ function EmptyTab({ tab }: { tab: RouteTab }) {
   return (
     <View style={{ alignItems: 'center', paddingTop: 60 }}>
       <Text style={{ fontSize: 17, color: LABEL, marginBottom: 6 }}>{title}</Text>
-      <Text style={{ fontSize: 15, color: '#2A3530', textAlign: 'center' }}>{sub}</Text>
+      <Text style={{ fontSize: 15, color: '#3A3A3C', textAlign: 'center' }}>{sub}</Text>
     </View>
   );
 }
@@ -464,90 +443,53 @@ export default function RoutesScreen() {
     { key: 'done', label: 'Done' },
   ];
 
-  const tabBg = (key: RouteTab) => {
-    if (tab !== key) return 'transparent';
-    if (key === 'active') return G;
-    if (key === 'upcoming') return 'rgba(125,181,255,0.2)';
-    return '#1B2420';
-  };
-
-  const tabTextColor = (key: RouteTab) => {
-    if (tab !== key) return LABEL;
-    if (key === 'active') return '#04120B';
-    if (key === 'upcoming') return BLUE;
-    return '#F2F5F3';
-  };
-
   return (
-    <View style={{ flex: 1, backgroundColor: '#04120B' }}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <StatusBar barStyle="light-content" />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* ── Header ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
-          <Text style={{ fontSize: 15, color: LABEL, marginBottom: 2 }}>{dateLabel}</Text>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: '#F2F5F3', letterSpacing: -1, lineHeight: 40, marginBottom: 16 }}>
+          <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', color: LABEL, letterSpacing: 0.4, textTransform: 'uppercase' }}>
+            {dateLabel}
+          </Text>
+          <Text accessibilityRole="header" style={{ fontSize: 34, lineHeight: 41, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.37, marginBottom: 6 }}>
             Routes
           </Text>
+          {/* One line of progress instead of three tiles: the card below is the content. */}
+          <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, marginBottom: 16, fontVariant: ['tabular-nums'] }}>
+            {totalJobCount > 0
+              ? [
+                  `${completedJobCount} of ${totalJobCount} ${authTemplate === 'worker_shuttle' ? 'passengers' : 'jobs'} done`,
+                  totalStops > 0 ? `${completedCount} of ${totalStops} stops` : null,
+                  distanceMi !== '—' ? distanceMi : null,
+                ].filter(Boolean).join('  ·  ')
+              : 'Nothing assigned for today yet'}
+          </Text>
 
-          {/* ── Summary Pills ── */}
-          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 18 }}>
-            {[
-              {
-                // Progress through the day, not a judgment of the driver: never red.
-                label: authTemplate === 'worker_shuttle' ? 'Passengers Done' : 'Jobs Done',
-                value: totalJobCount > 0 ? `${completedJobCount}` : '—',
-                sub: totalJobCount > 0 ? `/${totalJobCount}` : '',
-                color: totalJobCount > 0 ? G : LABEL,
-              },
-              {
-                label: 'Stops Done',
-                value: totalStops > 0 ? `${completedCount}` : '—',
-                sub: totalStops > 0 ? `/${totalStops}` : '',
-                color: totalStops > 0 ? G : LABEL,
-              },
-              {
-                label: 'Distance',
-                value: distanceMi !== '—' ? distanceMi.split(' ')[0] : '—',
-                sub: distanceMi !== '—' ? ` ${distanceMi.split(' ')[1] ?? 'mi'}` : '',
-                color: '#F2F5F3',
-              },
-            ].map((s) => (
-              <View key={s.label} style={{ flex: 1, backgroundColor: CARD, borderRadius: 14, padding: 12 }}>
-                <Text style={{ fontSize: 12, color: LABEL, marginBottom: 4 }}>{s.label}</Text>
-                <Text style={{ fontSize: 20, fontWeight: '700', color: s.color, letterSpacing: -0.5, lineHeight: 22 }}>
-                  {s.value}
-                  <Text style={{ fontSize: 14, fontWeight: '500', color: LABEL }}>{s.sub}</Text>
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          {/* ── 3-Tab Switcher ── */}
+          {/* ── Segmented control ── */}
           <View
-            style={{
-              flexDirection: 'row',
-              backgroundColor: '#131A16',
-              borderRadius: 12,
-              padding: 3,
-              marginBottom: 16,
-              gap: 2,
-            }}
+            accessibilityRole="tablist"
+            style={{ flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 9, padding: 2, marginBottom: 16 }}
           >
             {TAB_CFG.map(({ key, label }) => (
               <TouchableOpacity
                 key={key}
                 onPress={() => setTab(key)}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: tab === key }}
                 style={{
                   flex: 1,
-                  paddingVertical: 8,
-                  paddingHorizontal: 4,
-                  borderRadius: 10,
-                  backgroundColor: tabBg(key),
+                  height: 32,
+                  justifyContent: 'center',
+                  borderRadius: 7,
+                  backgroundColor: tab === key ? '#636366' : 'transparent',
                   alignItems: 'center',
                 }}
               >
-                <Text style={{ fontSize: 15, fontWeight: '600', color: tabTextColor(key) }}>{label}</Text>
+                <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: tab === key ? '600' : '400', color: '#FFFFFF', letterSpacing: -0.08 }}>
+                  {label}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>

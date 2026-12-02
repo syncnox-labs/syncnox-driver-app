@@ -12,7 +12,8 @@ export default function SyncnoxMark({ size = 60 }: SyncnoxMarkProps) {
   return (
     <Image
       source={require('@/assets/images/logo-syncnox.png')}
-      style={{ width: size, height: size }}
+      // Drawn as an app icon: the continuous corner iOS gives every icon.
+      style={{ width: size, height: size, borderRadius: size * 0.2237 }}
       resizeMode="contain"
     />
   );

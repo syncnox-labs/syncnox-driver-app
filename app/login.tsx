@@ -14,23 +14,19 @@ import { useAuthStore } from "@/store/auth.store";
 import SyncnoxMark from "@/components/SyncnoxMark";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#5EC299';
+const G = '#30D158';
 
 // ─── Logo Mark ────────────────────────────────────────────────────────────────
 function LogoMark() {
   return (
     <View
       style={{
-        width: 84,
-        height: 84,
-        borderRadius: 26,
-        borderWidth: 1,
         alignItems: "center",
         justifyContent: "center",
-        marginBottom: 24,
+        marginBottom: 28,
       }}
     >
-      <SyncnoxMark size={64} />
+      <SyncnoxMark size={72} />
     </View>
   );
 }
@@ -104,7 +100,7 @@ function UnderlineKeyInput({
                 return (
                   <View
                     key={index}
-                    className={`w-[18px] h-8 items-center justify-center border-b-2 ${
+                    className={`w-[22px] h-11 items-center justify-center border-b-2 ${
                       isCurrent
                         ? "border-brand-green"
                         : isFilled
@@ -112,7 +108,7 @@ function UnderlineKeyInput({
                         : "border-white/25"
                     }`}
                   >
-                    <Text className="text-white text-base font-bold">
+                    <Text className="text-white text-[22px] font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
                       {char || ""}
                     </Text>
                     {isCurrent && (
@@ -126,9 +122,6 @@ function UnderlineKeyInput({
         ))}
       </View>
 
-      <Text pointerEvents="none" className="text-text-secondary text-xs mt-3 font-normal text-center">
-        Enter your key here
-      </Text>
     </View>
   );
 }
@@ -158,7 +151,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0A0E0C' }}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <StatusBar barStyle="light-content" />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
@@ -175,18 +168,18 @@ export default function LoginScreen() {
                 <Text
                   accessibilityRole="header"
                   style={{
-                    fontSize: 30,
-                    lineHeight: 36,
-                    fontWeight: '800',
-                    color: '#F2F5F3',
-                    letterSpacing: -0.8,
+                    fontSize: 28,
+                    lineHeight: 34,
+                    fontWeight: '700',
+                    color: '#FFFFFF',
+                    letterSpacing: 0.36,
                     textAlign: 'center',
                     marginBottom: 10,
                   }}
                 >
                   Enter your activation key
                 </Text>
-                <Text style={{ fontSize: 17, lineHeight: 24, color: '#9AA6A0', textAlign: 'center' }}>
+                <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: '#98989F', textAlign: 'center' }}>
                   12 characters, from your dispatcher. You only do this once on this phone.
                 </Text>
               </View>
@@ -198,7 +191,7 @@ export default function LoginScreen() {
 
                 {/* Error */}
                 {!!error && (
-                  <Text style={{ fontSize: 15, color: '#F2726E', marginBottom: 12, textAlign: 'center' }}>
+                  <Text style={{ fontSize: 15, color: '#FF453A', marginBottom: 12, textAlign: 'center' }}>
                     {error}
                   </Text>
                 )}
@@ -211,9 +204,10 @@ export default function LoginScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ disabled: loading || !code.trim() }}
                   style={{
-                    height: 56,
-                    borderRadius: 16,
-                    backgroundColor: loading || !code.trim() ? '#1B2420' : G,
+                    height: 50,
+                    borderRadius: 14,
+                    marginTop: 12,
+                    backgroundColor: loading || !code.trim() ? '#1C1C1E' : '#FFFFFF',
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -221,9 +215,10 @@ export default function LoginScreen() {
                   <Text
                     style={{
                       fontSize: 17,
-                      fontWeight: '700',
-                      color: loading || !code.trim() ? '#6F7B75' : '#04120B',
-                      letterSpacing: -0.2,
+                      lineHeight: 22,
+                      fontWeight: '600',
+                      color: loading || !code.trim() ? '#636366' : '#000000',
+                      letterSpacing: -0.41,
                     }}
                   >
                     {loading ? 'Checking the key…' : 'Activate this phone'}
@@ -234,9 +229,8 @@ export default function LoginScreen() {
 
             {/* ── Footer (Centered) ── */}
             <View style={{ paddingBottom: 16, width: '100%', gap: 16, alignItems: 'center' }}>
-              <View style={{ width: '100%', height: 1, backgroundColor: 'rgba(255,255,255,0.08)' }} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 15, color: '#9AA6A0', textAlign: 'center' }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 13, lineHeight: 18, color: '#98989F', textAlign: 'center' }}>
                   No key? Ask your dispatcher to send you one.
                 </Text>
               </View>

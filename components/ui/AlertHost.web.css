@@ -7,9 +7,9 @@
   margin: auto;
   padding: 24px;
   overflow-y: auto;
-  border: 1px solid #2A3530;
+  border: 1px solid #3A3A3C;
   border-radius: 18px;
-  background: #131A16;
+  background: #1C1C1E;
   color: #fff;
   font-family: system-ui, sans-serif;
   box-shadow: 0 16px 48px #0008;
@@ -24,12 +24,12 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 10px;
-  background: #5EC299;
+  background: #30D158;
   color: #000;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
-.syncnox-alert button[data-style="cancel"] { background: #2A3530; color: #fff; }
-.syncnox-alert button[data-style="destructive"] { background: #F2726E; color: #fff; }
+.syncnox-alert button[data-style="cancel"] { background: #3A3A3C; color: #fff; }
+.syncnox-alert button[data-style="destructive"] { background: #FF453A; color: #fff; }
 .syncnox-alert button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

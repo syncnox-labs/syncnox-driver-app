@@ -25,13 +25,13 @@ import {
 import { formatTime } from '../_components/homeScreen.utils';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#5EC299';
-const CARD = '#131A16';
-const LABEL = '#9AA6A0';
-const SEP = 'rgba(255,255,255,0.08)';
-const AMBER = '#F2B84B';
-const RED = '#F2726E';
-const BLUE = '#7DB5FF';
+const G = '#30D158';
+const CARD = '#1C1C1E';
+const LABEL = '#98989F';
+const SEP = 'rgba(84,84,88,0.65)';
+const AMBER = '#FF9F0A';
+const RED = '#FF453A';
+const BLUE = '#0A84FF';
 
 function localIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -43,7 +43,7 @@ function localIsoDate(d: Date): string {
 function ChevronRight() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M6 4l4 4-4 4" stroke="#2A3530" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 4l4 4-4 4" stroke="#3A3A3C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -112,34 +112,25 @@ export default function TimelineScreen() {
   const failedCount = doneItems.filter(({ stop }) => getStopProgress(stop) === 'failed').length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#04120B' }}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-        {/* ── Header ── */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 20 }}>
-          <Text style={{ fontSize: 15, color: LABEL, marginBottom: 2 }}>{dateLabel}</Text>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: '#F2F5F3', letterSpacing: -1, lineHeight: 40 }}>
-            Timeline
+        {/* ── Header: date, title, and one honest line. A no-show is counted as a no-show, never as done. ── */}
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20 }}>
+          <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL, textTransform: 'uppercase', letterSpacing: 0.4 }}>{dateLabel}</Text>
+          <Text style={{ fontSize: 34, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.37, lineHeight: 41 }}>
+            Activity
           </Text>
+          {doneItems.length > 0 && (
+            <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+              {[
+                `${completedCount} ${isShuttle ? 'boarded or dropped off' : 'delivered'}`,
+                failedCount > 0 ? `${failedCount} ${isShuttle ? (failedCount === 1 ? 'no-show' : 'no-shows') : 'failed'}` : null,
+                `${Math.max(0, totalStops - doneItems.length)} to go`,
+              ].filter(Boolean).join(' · ')}
+            </Text>
+          )}
         </View>
-
-        {/* ── Summary row ── */}
-        {doneItems.length > 0 && (
-          <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 20, marginBottom: 16 }}>
-            {[
-              { label: 'Completed', value: `${completedCount}`, color: G },
-              { label: isShuttle ? 'No-shows' : 'Failed', value: `${failedCount}`, color: failedCount > 0 ? RED : LABEL },
-              { label: 'Remaining', value: `${Math.max(0, totalStops - doneItems.length)}`, color: '#F2F5F3' },
-            ].map((s) => (
-              <View key={s.label} style={{ flex: 1, backgroundColor: CARD, borderRadius: 14, padding: 12 }}>
-                <Text style={{ fontSize: 12, color: LABEL, marginBottom: 4 }}>{s.label}</Text>
-                <Text style={{ fontSize: 20, fontWeight: '700', color: s.color, letterSpacing: -0.5 }}>
-                  {s.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-        )}
 
         {/* ── Timeline list ── */}
         <ScrollView
@@ -148,14 +139,14 @@ export default function TimelineScreen() {
           showsVerticalScrollIndicator={false}
         >
           {doneItems.length === 0 ? (
-            <View style={{ alignItems: 'center', paddingTop: 60 }}>
-              <Text style={{ fontSize: 17, color: LABEL, marginBottom: 6 }}>
+            <View style={{ alignItems: 'center', paddingTop: 80, paddingHorizontal: 24 }}>
+              <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: '#FFFFFF', marginBottom: 6 }}>
                 {isShuttle ? 'No activity yet' : 'No deliveries yet'}
               </Text>
-              <Text style={{ fontSize: 15, color: '#2A3530', textAlign: 'center' }}>
+              <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, textAlign: 'center' }}>
                 {isShuttle
-                  ? 'Passenger boardings and drop-offs will appear here as you progress through your trips.'
-                  : 'Completed stops will appear here as you progress through your route.'}
+                  ? 'Each pickup and drop-off you record shows up here.'
+                  : 'Each stop you complete shows up here.'}
               </Text>
             </View>
           ) : (
@@ -195,76 +186,39 @@ export default function TimelineScreen() {
                         params: { stopId: String(stop.id), routeId: String(route.route_id) },
                       });
                     }}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 14,
-                      paddingVertical: 14,
-                      paddingHorizontal: 16,
-                      borderBottomWidth: isLast ? 0 : 1,
-                      borderBottomColor: SEP,
-                    }}
+                    style={{ flexDirection: 'row', alignItems: 'stretch', paddingLeft: 16 }}
                   >
-                    {/* Status dot */}
+                    <View style={{ width: 8, marginRight: 12, justifyContent: 'center' }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: sColor }} />
+                    </View>
                     <View
                       style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: sColor,
-                        flexShrink: 0,
+                        flex: 1,
+                        minWidth: 0,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        paddingVertical: 12,
+                        paddingRight: 14,
+                        borderBottomWidth: isLast ? 0 : 0.5,
+                        borderBottomColor: SEP,
                       }}
-                    />
-
-                    {/* Content */}
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text
-                          style={{ fontSize: 15, fontWeight: '600', color: '#F2F5F3', flexShrink: 1 }}
-                          numberOfLines={1}
-                        >
-                          {name}
+                    >
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                          <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: '#FFFFFF', flex: 1 }} numberOfLines={1}>
+                            {name}
+                          </Text>
+                          {!!timeStr && (
+                            <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, fontVariant: ['tabular-nums'] }}>{timeStr}</Text>
+                          )}
+                        </View>
+                        <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL }} numberOfLines={1}>
+                          <Text style={{ color: sColor }}>{sLabel}</Text>
+                          {legLabel ? ` · ${legLabel === 'GO' ? 'To work' : legLabel === 'RETURN' ? 'Return home' : legLabel}` : ''}
+                          {address ? ` · ${address}` : ''}
                         </Text>
-                        {legLabel && (
-                          <View
-                            style={{
-                              backgroundColor: legLabel === 'GO' ? 'rgba(94,194,153,0.14)' : 'rgba(125,181,255,0.16)',
-                              paddingHorizontal: 6,
-                              paddingVertical: 1,
-                              borderRadius: 4,
-                            }}
-                          >
-                            <Text style={{ fontSize: 12, fontWeight: '700', color: legLabel === 'GO' ? G : BLUE }}>
-                              {legLabel}
-                            </Text>
-                          </View>
-                        )}
                       </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 3 }}>
-                        {timeStr ? (
-                          <Text style={{ fontSize: 15, color: LABEL }}>
-                            {timeStr}
-                          </Text>
-                        ) : null}
-                        {address ? (
-                          <Text style={{ fontSize: 15, color: '#2A3530', flex: 1 }} numberOfLines={1}>
-                            · {address}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </View>
-
-                    {/* Status badge + chevron */}
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Text
-                        style={{
-                          fontSize: 13,
-                          fontWeight: '600',
-                          color: sColor,
-                        }}
-                      >
-                        {sLabel}
-                      </Text>
                       <ChevronRight />
                     </View>
                   </TouchableOpacity>
@@ -273,23 +227,6 @@ export default function TimelineScreen() {
             </View>
           )}
 
-          {/* Summary footer */}
-          {doneItems.length > 0 && (
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, paddingHorizontal: 4 }}>
-              <Text style={{ fontSize: 15, color: LABEL }}>
-                {doneItems.length} {isShuttle ? (doneItems.length === 1 ? 'action' : 'actions') : (doneItems.length === 1 ? 'stop' : 'stops')} · {completedCount} {isShuttle ? 'completed' : 'delivered'}
-              </Text>
-              <Text
-                style={{
-                  fontSize: 15,
-                  fontWeight: '600',
-                  color: doneItems.length === totalStops ? G : completedCount > 0 ? AMBER : LABEL,
-                }}
-              >
-                {totalStops > 0 ? `${Math.round((doneItems.length / totalStops) * 100)}% complete` : ''}
-              </Text>
-            </View>
-          )}
         </ScrollView>
       </SafeAreaView>
     </View>

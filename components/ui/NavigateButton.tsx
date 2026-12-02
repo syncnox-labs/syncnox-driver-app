@@ -10,26 +10,26 @@ interface Props {
   onPress: () => void;
   label?: string;
   style?: StyleProp<ViewStyle>;
+  /** primary: the one main action on the screen (white). secondary: a quiet gray button. */
+  variant?: 'primary' | 'secondary';
 }
 
-/** Matches the Continue Route button; all navigation actions share this arrow. */
-export default function NavigateButton({ onPress, label = 'Navigate', style }: Props) {
+/** Every "take me there" action shares this button and arrow. */
+export default function NavigateButton({ onPress, label = 'Navigate', style, variant = 'secondary' }: Props) {
+  const primary = variant === 'primary';
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={label}
-      style={[styles.button, style]}>
-      <NavigationIcon />
-      <Text style={styles.label}>{label}</Text>
+      style={[styles.button, primary ? styles.primary : styles.secondary, style]}>
+      <NavigationIcon color={primary ? '#000000' : '#FFFFFF'} size={15} />
+      <Text style={[styles.label, { color: primary ? '#000000' : '#FFFFFF' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 44,
-    borderRadius: 12,
-    backgroundColor: 'rgba(94,194,153,0.1)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(94,194,153,0.25)',
+    minHeight: 50,
+    borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -37,5 +37,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: G, flexShrink: 1, textAlign: 'center' },
+  primary: { backgroundColor: '#FFFFFF' },
+  secondary: { backgroundColor: 'rgba(118,118,128,0.24)' },
+  label: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.41, flexShrink: 1, textAlign: 'center' },
 });

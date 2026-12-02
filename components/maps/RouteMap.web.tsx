@@ -141,8 +141,8 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
   useEffect(() => {
     if (!ready || coordinates.length < 2) return;
     const points = coordinates.map((point): [number, number] => [point.latitude, point.longitude]);
-    const glow = ready.library.polyline(points, { color: '#5EC299', opacity: 0.15, weight: 10 }).addTo(ready.map);
-    const line = ready.library.polyline(points, { color: '#5EC299', weight: 3.5 }).addTo(ready.map);
+    const glow = ready.library.polyline(points, { color: '#30D158', opacity: 0.15, weight: 10 }).addTo(ready.map);
+    const line = ready.library.polyline(points, { color: '#30D158', weight: 3.5 }).addTo(ready.map);
     return () => { glow.remove(); line.remove(); };
   }, [ready, coordinates]);
 
@@ -155,7 +155,7 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
       const point: [number, number] = [position.coords.latitude, position.coords.longitude];
       if (location) location.setLatLng(point);
       else location = ready.library.circleMarker(point, {
-        radius: 7, color: '#F2F5F3', weight: 2, fillColor: '#7DB5FF', fillOpacity: 1,
+        radius: 7, color: '#FFFFFF', weight: 2, fillColor: '#0A84FF', fillOpacity: 1,
       }).addTo(ready.map);
     }, () => {}, { enableHighAccuracy: true, maximumAge: 30000 });
     return () => {
@@ -166,7 +166,7 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
   }, [ready]);
 
   return (
-    <View style={{ flex: 1, zIndex: 0, backgroundColor: '#131A16' }}>
+    <View style={{ flex: 1, zIndex: 0, backgroundColor: '#1C1C1E' }}>
       <div
         ref={containerRef}
         className="syncnox-route-map"
@@ -177,8 +177,8 @@ const RouteMap = forwardRef<RouteMapHandle, RouteMapProps>(function RouteMap(
       {!ready && (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           {failed
-            ? <Text style={{ color: '#F2F5F3' }}>Unable to load the map. Please reload this page.</Text>
-            : <ActivityIndicator color="#5EC299" />}
+            ? <Text style={{ color: '#FFFFFF' }}>Unable to load the map. Please reload this page.</Text>
+            : <ActivityIndicator color="#30D158" />}
         </View>
       )}
       {ready && markers.map((marker) => <StopMarker key={marker.id} ready={ready} marker={marker} />)}

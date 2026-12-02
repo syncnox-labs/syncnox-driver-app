@@ -20,12 +20,12 @@ import {
 } from '@/utils/shuttleRoute.utils';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#5EC299';
-const CARD = '#131A16';
-const LABEL = '#9AA6A0';
-const SEP = 'rgba(255,255,255,0.08)';
-const BLUE = '#7DB5FF';
-const AMBER = '#F2B84B';
+const G = '#30D158';
+const CARD = '#1C1C1E';
+const LABEL = '#98989F';
+const SEP = 'rgba(84,84,88,0.65)';
+const BLUE = '#0A84FF';
+const AMBER = '#FF9F0A';
 
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const MONTHS = [
@@ -72,7 +72,7 @@ function sameDay(a: Date, b: Date) {
 function ChevLeft() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M10 12L6 8l4-4" stroke="#F2F5F3" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M10 12L6 8l4-4" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -80,7 +80,7 @@ function ChevLeft() {
 function ChevRight() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M6 4l4 4-4 4" stroke="#F2F5F3" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 4l4 4-4 4" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -230,78 +230,53 @@ export default function CalendarScreen() {
     });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#04120B' }}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* ── Header ── */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 4, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 16 }}>
-          <View>
-            <Text style={{ fontSize: 15, color: LABEL, marginBottom: 2 }}>Schedule</Text>
-            <Text style={{ fontSize: 34, fontWeight: '700', color: '#F2F5F3', letterSpacing: -1, lineHeight: 40 }}>
-              Calendar
-            </Text>
-          </View>
-          {!sameDay(selected, today) && (
-            <TouchableOpacity
-              onPress={handleJumpToToday}
-              activeOpacity={0.75}
-              style={{
-                backgroundColor: 'rgba(94,194,153,0.15)',
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-                borderRadius: 20,
-                borderWidth: 1,
-                borderColor: 'rgba(94,194,153,0.3)',
-              }}
-            >
-              <Text style={{ fontSize: 14, fontWeight: '600', color: G }}>Jump to Today</Text>
-            </TouchableOpacity>
-          )}
+        <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
+          <Text style={{ fontSize: 34, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.37, lineHeight: 41 }}>
+            Calendar
+          </Text>
         </View>
 
-        {/* ── Week Navigator ── */}
-        <View style={{ paddingHorizontal: 20, paddingBottom: 4 }}>
-          {/* Month + nav arrows + interactive picker button */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <TouchableOpacity
-              onPress={prevWeek}
-              activeOpacity={0.7}
-              style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#131A16', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <ChevLeft />
-            </TouchableOpacity>
-
+        {/* ── Month, today, and week arrows on one quiet line ── */}
+        <View style={{ paddingHorizontal: 20 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 44, marginTop: 4 }}>
             <TouchableOpacity
               onPress={openPicker}
-              activeOpacity={0.75}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: '#131A16',
-                paddingHorizontal: 14,
-                paddingVertical: 7,
-                borderRadius: 20,
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.08)',
-              }}
+              activeOpacity={0.6}
+              accessibilityRole="button"
+              accessibilityLabel={`${monthLabel}. Choose a date`}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 44 }}
             >
-              <CalendarIcon />
-              <Text style={{ fontSize: 15, fontWeight: '600', color: '#F2F5F3', letterSpacing: -0.3 }}>{monthLabel}</Text>
+              <Text style={{ fontSize: 20, lineHeight: 25, fontWeight: '600', color: '#FFFFFF', letterSpacing: 0.38 }}>{monthLabel}</Text>
               <ChevronDownIcon />
             </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={nextWeek}
-              activeOpacity={0.7}
-              style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#131A16', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <ChevRight />
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {!sameDay(selected, today) && (
+                <TouchableOpacity
+                  onPress={handleJumpToToday}
+                  activeOpacity={0.6}
+                  accessibilityRole="button"
+                  style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}
+                >
+                  <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: '#FFFFFF' }}>Today</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity onPress={prevWeek} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel="Previous week"
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <ChevLeft />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={nextWeek} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel="Next week"
+                style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 }}>
+                <ChevRight />
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {/* Day strip */}
-          <View style={{ flexDirection: 'row', gap: 4, marginBottom: 16 }}>
+          {/* Day strip: the chosen day is a white disc, today is green */}
+          <View style={{ flexDirection: 'row', marginTop: 6, paddingBottom: 12, borderBottomWidth: 0.5, borderBottomColor: SEP }}>
             {week.map((d, i) => {
               const isSelected = sameDay(d, selected);
               const isToday = sameDay(d, today);
@@ -311,69 +286,40 @@ export default function CalendarScreen() {
                 <TouchableOpacity
                   key={i}
                   onPress={() => setSelected(d)}
-                  activeOpacity={0.7}
-                  style={{
-                    flex: 1,
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 5,
-                    paddingVertical: 9,
-                    paddingHorizontal: 4,
-                    borderRadius: 14,
-                    backgroundColor: isSelected ? G : isToday ? 'rgba(94,194,153,0.08)' : 'transparent',
-                  }}
+                  activeOpacity={0.6}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  style={{ flex: 1, alignItems: 'center', gap: 6 }}
                 >
-                  <Text style={{ fontSize: 13, fontWeight: '500', color: isSelected ? 'rgba(0,0,0,0.6)' : LABEL }}>
+                  <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL }}>
                     {DAYS[d.getDay()]}
                   </Text>
-                  <Text style={{ fontSize: 17, fontWeight: '700', color: isSelected ? '#04120B' : isToday ? G : '#F2F5F3', letterSpacing: -0.3 }}>
-                    {d.getDate()}
-                  </Text>
-                  {/* Route dot */}
+                  <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected ? '#FFFFFF' : 'transparent' }}>
+                    <Text style={{ fontSize: 20, lineHeight: 25, fontWeight: isSelected || isToday ? '600' : '400', color: isSelected ? '#000000' : isToday ? G : '#FFFFFF', fontVariant: ['tabular-nums'] }}>
+                      {d.getDate()}
+                    </Text>
+                  </View>
                   <View style={{ height: 5, alignItems: 'center', justifyContent: 'center' }}>
-                    {hasDot && (
-                      <View
-                        style={{
-                          width: 4,
-                          height: 4,
-                          borderRadius: 2,
-                          backgroundColor: isSelected ? 'rgba(0,0,0,0.4)' : G,
-                        }}
-                      />
-                    )}
+                    {hasDot && <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: LABEL }} />}
                   </View>
                 </TouchableOpacity>
               );
             })}
           </View>
-
-          {/* Week summary strip */}
-          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
-            {[
-              { label: 'Routes this week', value: `${weekRoutes.length}` },
-              { label: 'Total stops', value: `${totalStops}` },
-              { label: 'Total distance', value: distanceMi },
-            ].map((s) => (
-              <View key={s.label} style={{ flex: 1, backgroundColor: CARD, borderRadius: 12, padding: 10 }}>
-                <Text style={{ fontSize: 12, color: LABEL, marginBottom: 3, lineHeight: 14 }}>{s.label}</Text>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: '#F2F5F3', fontVariant: ['tabular-nums'], letterSpacing: -0.3 }}>
-                  {s.value}
-                </Text>
-              </View>
-            ))}
-          </View>
         </View>
 
-        {/* ── Day separator ── */}
-        <View style={{ paddingHorizontal: 20, marginBottom: 12 }}>
-          <Text style={{ fontSize: 15, fontWeight: '600', color: sameDay(selected, today) ? G : '#F2F5F3' }}>
+        {/* ── Day heading ── */}
+        <View style={{ paddingHorizontal: 20, marginTop: 20, marginBottom: 12 }}>
+          <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.35 }}>
             {sameDay(selected, today)
               ? 'Today'
-              : selected.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
-            {'  '}
-            <Text style={{ fontSize: 15, fontWeight: '400', color: LABEL }}>
-              · {selectedRoutes.length} route{selectedRoutes.length !== 1 ? 's' : ''}
-            </Text>
+              : selected.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          </Text>
+          <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, fontVariant: ['tabular-nums'] }}>
+            {selectedRoutes.length === 0
+              ? 'No routes'
+              : `${selectedRoutes.length} ${selectedRoutes.length === 1 ? 'route' : 'routes'}`}
+            {weekRoutes.length > 0 ? ` · ${weekRoutes.length} this week, ${totalStops} stops${distanceMi && distanceMi !== '—' ? `, ${distanceMi}` : ''}` : ''}
           </Text>
         </View>
 
@@ -384,9 +330,8 @@ export default function CalendarScreen() {
           showsVerticalScrollIndicator={false}
         >
           {selectedRoutes.length === 0 ? (
-            <View style={{ backgroundColor: CARD, borderRadius: 16, padding: 32, alignItems: 'center' }}>
-              <Text style={{ fontSize: 17, color: LABEL, marginBottom: 6 }}>No routes scheduled</Text>
-              <Text style={{ fontSize: 14, color: '#2A3530' }}>Free day</Text>
+            <View style={{ paddingTop: 48, alignItems: 'center' }}>
+              <Text style={{ fontSize: 17, lineHeight: 22, color: LABEL }}>Nothing scheduled for this day.</Text>
             </View>
           ) : (
             <View style={{ backgroundColor: CARD, borderRadius: 16, overflow: 'hidden' }}>
@@ -417,13 +362,13 @@ export default function CalendarScreen() {
 
                 const isDone = route.assignment_status === 'completed';
                 const isInProgress = route.assignment_status === 'in_progress';
-                const statusText = isDone ? 'Done' : isInProgress ? 'In Progress' : 'Scheduled';
-                const statusColor = isDone ? LABEL : isInProgress ? G : BLUE;
+                const statusText = isDone ? 'Done' : isInProgress ? 'In progress' : 'Scheduled';
+                const statusColor = isDone ? '#636366' : isInProgress ? G : '#FFFFFF';
                 const statusBg = isDone
                   ? 'rgba(255,255,255,0.06)'
                   : isInProgress
-                    ? 'rgba(94,194,153,0.12)'
-                    : 'rgba(125,181,255,0.12)';
+                    ? 'rgba(48,209,88,0.12)'
+                    : 'rgba(10,132,255,0.12)';
 
                 return (
                   <TouchableOpacity
@@ -435,75 +380,44 @@ export default function CalendarScreen() {
                         params: { routeId: String(route.route_id) },
                       });
                     }}
-                    activeOpacity={0.7}
-                    style={{
-                      padding: 14,
-                      paddingHorizontal: 16,
-                      borderBottomWidth: i < selectedRoutes.length - 1 ? 1 : 0,
-                      borderBottomColor: SEP,
-                    }}
+                    activeOpacity={0.6}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16 }}
                   >
-                    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-                      {/* Color stripe */}
-                      <View
-                        style={{
-                          width: 3,
-                          alignSelf: 'stretch',
-                          borderRadius: 99,
-                          backgroundColor: isDone ? '#2A3530' : legLabel === 'RETURN' ? BLUE : G,
-                          flexShrink: 0,
-                        }}
-                      />
-                      <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
-                          <Text style={{ fontSize: 15, fontWeight: '600', color: '#F2F5F3', flex: 1, flexShrink: 1 }} numberOfLines={1}>
-                            {routeName}
+                    <View
+                      style={{
+                        flex: 1,
+                        minWidth: 0,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 8,
+                        paddingVertical: 12,
+                        paddingRight: 14,
+                        borderBottomWidth: i < selectedRoutes.length - 1 ? 0.5 : 0,
+                        borderBottomColor: SEP,
+                      }}
+                    >
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: '#FFFFFF' }} numberOfLines={1}>
+                          {routeName}
+                        </Text>
+                        <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+                          {[
+                            legLabel === 'GO' ? 'To work' : legLabel === 'RETURN' ? 'Return home' : null,
+                            isShuttle
+                              ? `${passengerTotal} ${passengerTotal === 1 ? 'passenger' : 'passengers'}`
+                              : `${completedJobs} of ${totalJobs} jobs`,
+                            `${visitCount} stops`,
+                            routeDurationLabel || null,
+                          ].filter(Boolean).join(' · ')}
+                        </Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                          <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: statusColor }} />
+                          <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL }} numberOfLines={1}>
+                            {[statusText, route.vehicle?.name, route.is_team_leader ? 'Team leader' : null].filter(Boolean).join(' · ')}
                           </Text>
-                          {legLabel && (
-                            <View
-                              style={{
-                                backgroundColor: legLabel === 'GO' ? 'rgba(94,194,153,0.14)' : 'rgba(125,181,255,0.16)',
-                                paddingHorizontal: 7,
-                                paddingVertical: 2,
-                                borderRadius: 5,
-                              }}
-                            >
-                              <Text style={{ fontSize: 12, fontWeight: '700', color: legLabel === 'GO' ? G : BLUE }}>
-                                {legLabel}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 }}>
-                          {routeDurationLabel ? (
-                            <Text style={{ fontSize: 14, color: LABEL }}>⏱ {routeDurationLabel}</Text>
-                          ) : null}
-                          <Text style={{ fontSize: 14, color: LABEL }}>
-                            {isShuttle
-                              ? `${passengerTotal} passenger${passengerTotal !== 1 ? 's' : ''} (${visitCount} stops)`
-                              : `${completedJobs}/${totalJobs} jobs (${visitCount} stops)`}
-                          </Text>
-                          {route.vehicle?.name ? (
-                            <Text style={{ fontSize: 14, color: LABEL }} numberOfLines={1}>
-                              🚐 {route.vehicle.name}
-                            </Text>
-                          ) : null}
-                        </View>
-                        {/* Progress bar */}
-                        <View style={{ height: 2, backgroundColor: '#1B2420', borderRadius: 99 }}>
-                          <View style={{ height: '100%', width: `${pct}%`, backgroundColor: isDone ? '#2A3530' : G, borderRadius: 99 }} />
-                        </View>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
-                          <Text style={{ fontSize: 13, fontWeight: '600', color: statusColor, backgroundColor: statusBg, paddingHorizontal: 9, paddingVertical: 2, borderRadius: 20 }}>
-                            {statusText}
-                          </Text>
-                          {route.is_team_leader && (
-                            <Text style={{ fontSize: 13, fontWeight: '600', color: AMBER, backgroundColor: 'rgba(242,184,75,0.12)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 20 }}>
-                              Team Leader
-                            </Text>
-                          )}
                         </View>
                       </View>
+                      <View style={{ opacity: 0.4 }}><ChevRight /></View>
                     </View>
                   </TouchableOpacity>
                 );
@@ -536,12 +450,10 @@ export default function CalendarScreen() {
               style={{
                 width: '100%',
                 maxWidth: 360,
-                backgroundColor: '#131A16',
-                borderRadius: 24,
+                backgroundColor: '#1C1C1E',
+                borderRadius: 14,
                 padding: 20,
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.1)',
-                shadowColor: '#04120B',
+                shadowColor: '#000000',
                 shadowOffset: { width: 0, height: 10 },
                 shadowOpacity: 0.5,
                 shadowRadius: 20,
@@ -550,24 +462,24 @@ export default function CalendarScreen() {
             >
               {/* Modal Header */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                <Text style={{ fontSize: 18, fontWeight: '700', color: '#F2F5F3' }}>Select Date</Text>
+                <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: '#FFFFFF' }}>Choose a date</Text>
                 <TouchableOpacity
                   onPress={() => setPickerVisible(false)}
-                  style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#1B2420', alignItems: 'center', justifyContent: 'center' }}
+                  style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#2C2C2E', alignItems: 'center', justifyContent: 'center' }}
                 >
                   <CloseIcon />
                 </TouchableOpacity>
               </View>
 
               {/* Year Navigation */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#1B2420', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#2C2C2E', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 16 }}>
                 <TouchableOpacity
                   onPress={() => setPickerYear((y) => y - 1)}
                   style={{ padding: 6 }}
                 >
                   <ChevLeft />
                 </TouchableOpacity>
-                <Text style={{ fontSize: 17, fontWeight: '700', color: G, letterSpacing: -0.3 }}>{pickerYear}</Text>
+                <Text style={{ fontSize: 17, fontWeight: '600', color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>{pickerYear}</Text>
                 <TouchableOpacity
                   onPress={() => setPickerYear((y) => y + 1)}
                   style={{ padding: 6 }}
@@ -587,15 +499,15 @@ export default function CalendarScreen() {
                       onPress={() => setPickerMonth(idx)}
                       style={{
                         width: '23%',
-                        paddingVertical: 6,
+                        paddingVertical: 9,
                         borderRadius: 10,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: isCur ? G : 'rgba(255,255,255,0.05)',
+                        backgroundColor: isCur ? '#FFFFFF' : 'rgba(118,118,128,0.24)',
                         position: 'relative',
                       }}
                     >
-                      <Text style={{ fontSize: 14, fontWeight: '600', color: isCur ? '#04120B' : '#F2F5F3' }}>
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: isCur ? '#000000' : '#FFFFFF' }}>
                         {m.slice(0, 3)}
                       </Text>
                       {hasMonthRoute && (
@@ -607,7 +519,7 @@ export default function CalendarScreen() {
                             width: 5,
                             height: 5,
                             borderRadius: 2.5,
-                            backgroundColor: isCur ? '#04120B' : G,
+                            backgroundColor: isCur ? '#000000' : LABEL,
                           }}
                         />
                       )}
@@ -653,16 +565,14 @@ export default function CalendarScreen() {
                           borderRadius: 15,
                           alignItems: 'center',
                           justifyContent: 'center',
-                          backgroundColor: isSel ? G : 'transparent',
-                          borderWidth: isTod && !isSel ? 1.5 : 0,
-                          borderColor: G,
+                          backgroundColor: isSel ? '#FFFFFF' : 'transparent',
                         }}
                       >
                         <Text
                           style={{
                             fontSize: 15,
-                            fontWeight: isSel || isTod ? '700' : '500',
-                            color: isSel ? '#04120B' : isTod ? G : '#F2F5F3',
+                            fontWeight: isSel || isTod ? '600' : '400',
+                            color: isSel ? '#000000' : isTod ? G : '#FFFFFF',
                           }}
                         >
                           {d.getDate()}
@@ -676,7 +586,7 @@ export default function CalendarScreen() {
                               width: 4,
                               height: 4,
                               borderRadius: 2,
-                              backgroundColor: isSel ? '#04120B' : G,
+                              backgroundColor: isSel ? '#000000' : LABEL,
                             }}
                           />
                         )}
@@ -688,23 +598,23 @@ export default function CalendarScreen() {
 
               {/* Route Indicator Legend */}
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 }}>
-                <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: G }} />
-                <Text style={{ fontSize: 13, color: LABEL }}>Date with scheduled route</Text>
+                <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: LABEL }} />
+                <Text style={{ fontSize: 13, color: LABEL }}>A dot marks a day with a route</Text>
               </View>
 
               {/* Quick Actions */}
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: SEP }}>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 16, paddingTop: 14, borderTopWidth: 0.5, borderTopColor: SEP }}>
                 <TouchableOpacity
                   onPress={handleJumpToToday}
-                  style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: 'rgba(94,194,153,0.12)', alignItems: 'center', justifyContent: 'center' }}
+                  style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: 'rgba(118,118,128,0.24)', alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: G }}>Jump to Today</Text>
+                  <Text style={{ fontSize: 17, color: '#FFFFFF' }}>Today</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setPickerVisible(false)}
-                  style={{ flex: 1, height: 40, borderRadius: 12, backgroundColor: '#1B2420', alignItems: 'center', justifyContent: 'center' }}
+                  style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#F2F5F3' }}>Close</Text>
+                  <Text style={{ fontSize: 17, fontWeight: '600', color: '#000000' }}>Done</Text>
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>

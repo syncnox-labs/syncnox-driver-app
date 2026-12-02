@@ -32,7 +32,7 @@ export default function WelcomeScreen() {
 
   const fadeToPage = (
     <LinearGradient
-      colors={["rgba(10,14,12,0.35)", "rgba(10,14,12,0)", "rgba(10,14,12,0.72)", BG]}
+      colors={["rgba(0,0,0,0.35)", "rgba(0,0,0,0)", "rgba(0,0,0,0.72)", BG]}
       locations={[0, 0.28, 0.72, 1]}
       style={StyleSheet.absoluteFill}
     />
@@ -49,7 +49,7 @@ export default function WelcomeScreen() {
             {fadeToPage}
           </ImageBackground>
         ) : (
-          <LinearGradient colors={[G_DEEP, "#0E1F17", BG]} locations={[0, 0.5, 1]} style={{ flex: 1 }} />
+          <LinearGradient colors={["#103B27", G_DEEP, BG]} locations={[0, 0.45, 1]} style={{ flex: 1 }} />
         )}
       </View>
 
@@ -57,29 +57,26 @@ export default function WelcomeScreen() {
         <View style={{ flex: 1, width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: 24 }}>
           {/* Brand, small and quiet at the top */}
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 12 }}>
-            <SyncnoxMark size={30} />
-            <Text style={{ color: TEXT, fontSize: 18, fontWeight: "700", letterSpacing: -0.3 }}>Syncnox</Text>
+            <SyncnoxMark size={28} />
+            <Text style={{ color: TEXT, fontSize: 17, lineHeight: 22, fontWeight: "600", letterSpacing: -0.41 }}>Syncnox Driver</Text>
           </View>
 
           <View style={{ flex: 1 }} />
 
           <Animated.View style={{ opacity: fade, transform: [{ translateY: rise }] }}>
-            <Text style={{ color: LABEL, fontSize: 13, fontWeight: "700", letterSpacing: 2, marginBottom: 10 }}>
-              DRIVER
-            </Text>
             <Text
               accessibilityRole="header"
-              style={{ color: TEXT, fontSize: 38, lineHeight: 42, fontWeight: "800", letterSpacing: -1.2, marginBottom: 14 }}
+              style={{ color: TEXT, fontSize: 40, lineHeight: 44, fontWeight: "700", letterSpacing: -0.4, marginBottom: 12 }}
             >
               Know your day{"\n"}before you drive.
             </Text>
-            <Text style={{ color: LABEL, fontSize: 17, lineHeight: 25, marginBottom: 28 }}>
+            <Text style={{ color: "rgba(235,235,245,0.72)", fontSize: 17, lineHeight: 24, letterSpacing: -0.41, marginBottom: 32 }}>
               See the routes your dispatcher shares with you, open navigation to each stop, and record every pickup and
               drop-off.
             </Text>
 
             <PrimaryButton label="I have an activation key" onPress={() => router.push("/login")} style={{ width: "100%" }} />
-            <Text style={{ fontSize: 15, color: LABEL, textAlign: "center", marginTop: 14, marginBottom: 8 }}>
+            <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL, textAlign: "center", marginTop: 14, marginBottom: 8 }}>
               Your dispatcher gives you the key.
             </Text>
           </Animated.View>
