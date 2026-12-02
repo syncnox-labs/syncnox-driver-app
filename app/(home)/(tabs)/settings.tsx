@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import Constants from "expo-constants";
 import GradientBackground from "@/components/ui/GradientBackground";
 import SyncnoxMark from "@/components/SyncnoxMark";
 import { useAuthStore } from "@/store/auth.store";
@@ -102,7 +103,6 @@ export default function SettingsTabScreen() {
   const { logout, driverName, driverId } = useAuthStore();
   const { distanceUnit, setDistanceUnit } = useRouteStore();
   const { navigationApp, setNavigationApp } = usePreferencesStore();
-  const [workingNow, setWorkingNow] = useState(true);
   const [useCircleMarkers, setUseCircleMarkers] = useState(false);
 
   const handleLogout = () => {
@@ -223,17 +223,6 @@ export default function SettingsTabScreen() {
               </Text>
               
               <View className="flex-row items-center gap-2 mt-1.5">
-                {/* On Duty Pill */}
-                <View
-                  className="px-2 py-0.5 rounded-full flex-row items-center gap-1"
-                  style={{ backgroundColor: "rgba(48, 209, 88, 0.12)" }}
-                >
-                  <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "#30D158" }} />
-                  <Text className="text-[10px] font-bold uppercase tracking-wider animate-pulse" style={{ color: "#30D158" }}>
-                    On Duty
-                  </Text>
-                </View>
-
                 {/* Driver ID badge */}
                 {driverId && (
                   <Text
@@ -249,23 +238,6 @@ export default function SettingsTabScreen() {
               </View>
             </View>
           </View>
-
-          {/* ON DUTY section */}
-          <SectionHeader title="On Duty" />
-          <SettingRow
-            icon="shield-checkmark-outline"
-            label="Working right now"
-            rightElement={
-              <Switch
-                disabled={true}
-                value={workingNow}
-                onValueChange={setWorkingNow}
-                trackColor={{ false: "#2C2C2E", true: "rgba(48,209,88,0.3)" }}
-                thumbColor={workingNow ? "#30D158" : "#8E8E93"}
-                ios_backgroundColor="#2C2C2E"
-              />
-            }
-          />
 
           {/* MAP section */}
           {/* <SectionHeader title="Map" />
@@ -312,17 +284,7 @@ export default function SettingsTabScreen() {
           <SettingRow
             icon="information-circle-outline"
             label="About Syncnox"
-            value="v1.0.4"
-          />
-          <SettingRow
-            icon="globe-outline"
-            label="Language"
-            value="English (US)"
-          />
-          <SettingRow
-            icon="color-palette-outline"
-            label="Color theme"
-            value="Dark"
+            value={`v${Constants.expoConfig?.version ?? "1.0.0"}`}
           />
           {/* <SettingRow
             icon="pulse-outline"
@@ -334,7 +296,7 @@ export default function SettingsTabScreen() {
           <SectionHeader title="Account" />
           <SettingRow
             icon="log-out-outline"
-            label="Logout"
+            label="Log out"
             onPress={handleLogout}
             isDestructive={true}
           />

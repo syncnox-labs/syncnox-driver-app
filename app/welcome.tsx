@@ -115,12 +115,12 @@ export default function WelcomeScreen() {
               className="text-[#8E8E93] text-base leading-6 text-center mb-6 px-2"
               style={{ fontWeight: "400" }}
             >
-              Smart delivery management for drivers. Receive routes from your dispatcher, navigate efficiently, and track every stop in real time.
+              See the routes your dispatcher shares with you, open navigation to each stop, and record every pickup and drop-off.
             </Text>
 
             {/* Feature Pills (Centered) */}
             <View className="flex-row flex-wrap justify-center gap-2.5">
-              {["📍 Live Dispatch", "✅ Stop Tracking"].map(
+              {["Your routes", "Navigation", "Stop records"].map(
                 (label) => (
                   <View
                     key={label}

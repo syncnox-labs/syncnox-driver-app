@@ -149,10 +149,10 @@ export default function LoginScreen() {
       await new Promise((r) => setTimeout(r, 800));
       const res = await login();
       if (!res.success) {
-        setError(res.error || 'Invalid key. Contact your dispatcher.');
+        setError(res.error || 'That key was not accepted. Check it, or ask your dispatcher for a new one.');
       }
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError('Could not reach Syncnox. Check your connection and try again.');
     } finally {
       setLoading(false);
     }

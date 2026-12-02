@@ -436,12 +436,18 @@ export default function RoutesScreen() {
       (g) => g.kind !== 'start' && g.kind !== 'end',
     ),
   );
-  const totalJobCount = summaryJobStops.length;
-  const completedJobCount = summaryJobStops.filter(
-    (s) => getStopProgress(s) === 'completed',
-  ).length;
-  const driverScore =
-    totalJobCount > 0 ? Math.round((completedJobCount / totalJobCount) * 100) : 0;
+  // A shuttle passenger is two stops (pickup and drop-off) of one job. Count people, not stops:
+  // someone is done when every one of their stops is.
+  const stopsByJob = new Map<number, typeof summaryJobStops>();
+  for (const stop of summaryJobStops) {
+    const id = stop.job!.id;
+    stopsByJob.set(id, [...(stopsByJob.get(id) ?? []), stop]);
+  }
+  const countPeople = authTemplate === 'worker_shuttle';
+  const totalJobCount = countPeople ? stopsByJob.size : summaryJobStops.length;
+  const completedJobCount = countPeople
+    ? [...stopsByJob.values()].filter((stops) => stops.every((s) => getStopProgress(s) === 'completed')).length
+    : summaryJobStops.filter((s) => getStopProgress(s) === 'completed').length;
 
   const totalStops = summaryVisits.length;
   const completedCount = summaryVisits.filter(
@@ -501,10 +507,11 @@ export default function RoutesScreen() {
           <View style={{ flexDirection: 'row', gap: 8, marginBottom: 18 }}>
             {[
               {
-                label: 'Driver Score',
-                value: driverScore > 0 ? `${driverScore}` : '—',
-                sub: driverScore > 0 ? '/100' : '',
-                color: driverScore >= 90 ? G : driverScore >= 75 ? AMBER : driverScore > 0 ? '#FF453A' : LABEL,
+                // Progress through the day, not a judgment of the driver: never red.
+                label: authTemplate === 'worker_shuttle' ? 'Passengers Done' : 'Jobs Done',
+                value: totalJobCount > 0 ? `${completedJobCount}` : '—',
+                sub: totalJobCount > 0 ? `/${totalJobCount}` : '',
+                color: totalJobCount > 0 ? G : LABEL,
               },
               {
                 label: 'Stops Done',

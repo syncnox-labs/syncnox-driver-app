@@ -87,7 +87,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Clean up stored code on failure
       await sessionStorage.deleteItemAsync(ACTIVATION_CODE_KEY).catch(() => {});
       console.error('Driver activation error:', e);
-      const errorMessage = e.response?.data?.detail ?? e.message ?? 'Invalid activation code. Please try again.';
+      // Say which of the three it is: no connection, a key the server refused, or something else.
+      const detail = e.response?.data?.detail;
+      const offline = !e.response && (e.code === 'ERR_NETWORK' || e.message === 'Network Error' || e.code === 'ECONNABORTED');
+      const errorMessage = offline
+        ? 'No connection. Check your signal and try again.'
+        : !e.response
+          // Not a network failure (for example the browser blocked storage): keep its own instruction.
+          ? e.message ?? 'Could not activate. Please try again.'
+        : e.response.status === 401 || e.response.status === 403 || e.response.status === 404
+          ? 'That key was not accepted. Check it, or ask your dispatcher for a new one.'
+          : typeof detail === 'string' ? detail : 'Could not activate. Please try again.';
       return { success: false, error: errorMessage };
     }
   },

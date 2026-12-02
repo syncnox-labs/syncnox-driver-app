@@ -277,7 +277,7 @@ export default function TimelineScreen() {
           {doneItems.length > 0 && (
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, paddingHorizontal: 4 }}>
               <Text style={{ fontSize: 13, color: LABEL }}>
-                {doneItems.length} {isShuttle ? 'actions' : 'stops'} · {completedCount} {isShuttle ? 'completed' : 'delivered'}
+                {doneItems.length} {isShuttle ? (doneItems.length === 1 ? 'action' : 'actions') : (doneItems.length === 1 ? 'stop' : 'stops')} · {completedCount} {isShuttle ? 'completed' : 'delivered'}
               </Text>
               <Text
                 style={{

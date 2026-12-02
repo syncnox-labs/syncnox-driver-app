@@ -20,6 +20,7 @@ import { AssignedRoute, RouteStop, StopProgress } from '@/types/route.types';
 import {
   formatWaiting,
   getDoneLabel,
+  getStopProgress,
   getFailLabel,
   getKindLabel,
   getStopKind,
@@ -45,8 +46,9 @@ interface Props {
 
 /**
  * Worker-shuttle stop screen: a manifest of everyone boarding / alighting at this location.
- * Pending passengers default to "ready to confirm"; the driver flips individual no-shows,
- * and can change any passenger's status again later (undo).
+ * Nobody is recorded until the driver says so: one tap on "All boarded" covers the usual case,
+ * and each passenger can be set or cleared on their own. A record is never a default.
+ * Any passenger's status can be changed again later (undo).
  */
 export default function ShuttleStopScreen({ route, stops }: Props) {
   const updateBatchStopStatus = useRouteStore((s) => s.updateBatchStopStatus);
@@ -66,7 +68,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
   const [draft, setDraft] = useState<Record<number, Choice>>(() => {
     const init: Record<number, Choice> = {};
     for (const p of passengers) {
-      init[p.stopId] = p.progress === 'pending' || p.progress === 'skipped' ? 'completed' : p.progress;
+      init[p.stopId] = p.progress === 'skipped' ? 'completed' : p.progress;
     }
     return init;
   });
@@ -98,6 +100,30 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
     }
   }
 
+  // Nobody can get off who never got on. At a drop-off, find each passenger's pickup on this trip:
+  // if it is not recorded as boarded, "Dropped off" is not offered for them.
+  const notBoarded = useMemo(() => {
+    const ids = new Set<number>();
+    if (isPickup) return ids;
+    for (const p of passengers) {
+      if (p.jobId == null) continue;
+      const pickup = (route.stops ?? []).find(
+        (s) => s.job?.id === p.jobId && s.id !== p.stopId && getStopKind(s, 'worker_shuttle') === 'pickup',
+      );
+      if (pickup && getStopProgress(pickup) !== 'completed') ids.add(p.stopId);
+    }
+    return ids;
+  }, [isPickup, passengers, route.stops]);
+  const open = passengers.filter((p) => p.progress !== 'skipped' && !notBoarded.has(p.stopId));
+  const allDone = open.length > 0 && open.every((p) => draft[p.stopId] === 'completed');
+  function markAll() {
+    setDraft((d) => {
+      const next = { ...d };
+      for (const p of open) next[p.stopId] = allDone ? 'pending' : 'completed';
+      return next;
+    });
+  }
+
   function handleNavigate() {
     void openNavigation({
       lat: first.location?.lat ?? first.job?.location?.lat,
@@ -121,7 +147,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
+            <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '600' }} numberOfLines={1}>
               {p.name}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 }}>
@@ -139,38 +165,49 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
           {!!p.phone && (
             <TouchableOpacity
               onPress={() => Linking.openURL(`tel:${p.phone}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`Call ${p.name}`}
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
+                width: 48,
+                height: 48,
+                borderRadius: 24,
                 backgroundColor: 'rgba(59,130,246,0.12)',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
               activeOpacity={0.7}
             >
-              <Ionicons name="call" size={16} color="#60A5FA" />
+              <Ionicons name="call" size={20} color="#60A5FA" />
             </TouchableOpacity>
           )}
         </View>
 
         {skipped ? (
-          <Text style={{ color: COLORS.skipped, fontSize: 12, marginTop: 8 }}>
-            Skipped — passenger did not board
+          <Text style={{ color: COLORS.skipped, fontSize: 14, marginTop: 8 }}>
+            Skipped: passenger did not board
+          </Text>
+        ) : notBoarded.has(p.stopId) && choice === 'pending' ? (
+          <Text style={{ color: COLORS.pending, fontSize: 14, marginTop: 8 }}>
+            Not boarded yet. Record the pickup first.
           </Text>
         ) : (
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-            {(['completed', 'failed', 'pending'] as Choice[]).map((c) => {
+            {(['completed', 'failed'] as Choice[]).map((c) => {
               const active = choice === c;
               return (
                 <TouchableOpacity
                   key={c}
-                  onPress={() => setDraft((d) => ({ ...d, [p.stopId]: c }))}
+                  onPress={() => setDraft((d) => ({ ...d, [p.stopId]: active ? 'pending' : c }))}
                   disabled={isSubmitting}
                   activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${choiceLabel(c)}: ${p.name}`}
                   style={{
                     flex: 1,
-                    paddingVertical: 8,
+                    minHeight: 48,
+                    justifyContent: 'center',
+                    paddingVertical: 12,
                     borderRadius: 10,
                     alignItems: 'center',
                     borderWidth: 1,
@@ -178,8 +215,8 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                     backgroundColor: active ? `${COLORS[c]}22` : 'transparent',
                   }}
                 >
-                  <Text style={{ color: active ? COLORS[c] : '#8E8E93', fontSize: 12, fontWeight: '700' }}>
-                    {choiceLabel(c)}
+                  <Text style={{ color: active ? COLORS[c] : '#C7C7CC', fontSize: 16, fontWeight: '700' }}>
+                    {active ? '✓ ' : ''}{choiceLabel(c)}
                   </Text>
                 </TouchableOpacity>
               );
@@ -192,7 +229,10 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
 
   const confirmLabel =
     changes.length === 0
-      ? 'No changes'
+      ? counts.pending > 0 ? 'Choose for each passenger' : 'No changes'
+      // Every change clears a record: say that it is an undo, not a confirmation of nothing.
+      : changes.every((p) => draft[p.stopId] === 'pending')
+        ? `Undo (${changes.length} set back to not recorded)`
       : isPickup
         ? `Confirm Boarding (${counts.completed} boarded${counts.failed ? `, ${counts.failed} no-show` : ''})`
         : `Confirm Drop-off (${counts.completed} dropped off${counts.failed ? `, ${counts.failed} issue` : ''})`;
@@ -279,8 +319,31 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               }}
             >
               PASSENGERS ({counts.completed} {doneLabel.toUpperCase()} · {counts.failed} {failLabel.toUpperCase()} ·{' '}
-              {counts.pending} PENDING)
+              {counts.pending} NOT RECORDED)
             </Text>
+            {open.length > 1 && (
+              <TouchableOpacity
+                onPress={markAll}
+                disabled={isSubmitting}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel={allDone ? 'Clear all' : `Mark all ${open.length} as ${doneLabel}`}
+                style={{
+                  minHeight: 52,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  borderRadius: 12,
+                  marginBottom: 10,
+                  borderWidth: 1,
+                  borderColor: allDone ? 'rgba(255,255,255,0.12)' : '#30D158',
+                  backgroundColor: allDone ? 'transparent' : 'rgba(48,209,88,0.14)',
+                }}
+              >
+                <Text style={{ color: allDone ? '#C7C7CC' : '#30D158', fontSize: 16, fontWeight: '800' }}>
+                  {allDone ? 'Clear all' : `All ${open.length} ${doneLabel.toLowerCase()}`}
+                </Text>
+              </TouchableOpacity>
+            )}
             <View
               style={{
                 backgroundColor: '#1C1C1E',
@@ -339,6 +402,11 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               </Text>
             )}
           </TouchableOpacity>
+          {changes.length > 0 && counts.pending > 0 && (
+            <Text style={{ color: '#FF9F0A', fontSize: 14, textAlign: 'center', marginTop: 10, marginHorizontal: 16 }}>
+              {counts.pending} {counts.pending === 1 ? 'passenger is' : 'passengers are'} not recorded yet.
+            </Text>
+          )}
         </ScrollView>
       </SafeAreaView>
     </GradientBackground>

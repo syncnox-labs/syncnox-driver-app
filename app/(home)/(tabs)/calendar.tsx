@@ -129,18 +129,23 @@ export default function CalendarScreen() {
   const [pickerMonth, setPickerMonth] = useState(today.getMonth());
 
   const week = getWeekDates(weekAnchor);
-  const monthLabel = `${MONTHS[week[0].getMonth()]} ${week[0].getFullYear()}`;
+  // A week can span two months. Name the one that holds most of the week (its middle day),
+  // so the week of Nov 29 to Dec 5 reads "December", not "November".
+  const monthLabel = `${MONTHS[week[3].getMonth()]} ${week[3].getFullYear()}`;
 
   const prevWeek = () => {
     const d = new Date(weekAnchor);
     d.setDate(d.getDate() - 7);
     setWeekAnchor(d);
+    // Keep the day list on the week being looked at: same weekday, one week earlier.
+    setSelected((day) => { const moved = new Date(day); moved.setDate(moved.getDate() - 7); return moved; });
   };
 
   const nextWeek = () => {
     const d = new Date(weekAnchor);
     d.setDate(d.getDate() + 7);
     setWeekAnchor(d);
+    setSelected((day) => { const moved = new Date(day); moved.setDate(moved.getDate() + 7); return moved; });
   };
 
   const openPicker = () => {

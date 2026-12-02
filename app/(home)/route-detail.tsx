@@ -187,7 +187,10 @@ function GroupRow({
   const passengers = shuttle ? getGroupPassengers(group) : [];
   const single = [rep.job?.first_name, rep.job?.last_name].filter(Boolean).join(' ') || rep.job?.business_name;
   const title = shuttle
-    ? `${kindLabel} · ${passengers.length} ${passengers.length === 1 ? 'passenger' : 'passengers'}`
+    // One passenger: say who. The name is what the driver looks for at the door.
+    ? passengers.length === 1 && passengers[0].name
+      ? `${kindLabel} · ${passengers[0].name}`
+      : `${kindLabel} · ${passengers.length} ${passengers.length === 1 ? 'passenger' : 'passengers'}`
     : single || `Stop #${group.displayNumber ?? ''}`;
   const preview =
     shuttle && passengers.length > 1
