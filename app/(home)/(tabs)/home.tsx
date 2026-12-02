@@ -246,7 +246,8 @@ function RouteCard({
           {[vehicleChip, routeName].filter(Boolean).join(' · ')}
         </Text>
 
-        {isInProgress && nextVisitLabel && (
+        {/* !! matters: an empty label is the text '', and bare text inside a View is an error on a phone. */}
+        {isInProgress && !!nextVisitLabel && (
           <View style={{ borderTopWidth: 0.5, borderTopColor: C.sep, paddingTop: 12, marginBottom: 14 }}>
             <Text style={{ fontSize: 13, lineHeight: 18, color: C.label }}>Next stop</Text>
             <Text style={{ fontSize: 17, lineHeight: 22, color: C.text, letterSpacing: -0.41 }} numberOfLines={1}>{nextVisitLabel}</Text>
