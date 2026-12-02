@@ -1,3 +1,7 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { C } from '@/constants/theme';
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -42,7 +46,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
         <MaterialCommunityIcons
           name={kind === "dropoff" ? "map-marker-check" : "account-arrow-up"}
           size={24}
-          color="#30D158"
+          color={C.green}
         />
       );
     }
@@ -52,7 +56,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
           <MaterialCommunityIcons
             name="package-variant-minus"
             size={24}
-            color="#30D158"
+            color={C.green}
           />
         );
       case "service":
@@ -60,12 +64,12 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
           <MaterialCommunityIcons
             name="wrench-clock"
             size={22}
-            color="#30D158"
+            color={C.green}
           />
         );
       default:
         return (
-          <MaterialCommunityIcons name="truck-fast" size={24} color="#30D158" />
+          <MaterialCommunityIcons name="truck-fast" size={24} color={C.green} />
         );
     }
   };
@@ -73,12 +77,12 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
   // Color Mapping
   const dotColor =
     stopStatus === "completed"
-      ? "#30D158"
+      ? C.green
       : stopStatus === "failed"
-        ? "#FF453A"
+        ? C.red
         : stopStatus === "skipped"
-          ? "#98989F"
-          : "#FF9F0A";
+          ? C.label
+          : C.amber;
 
   const completedTime = (stop.actual_departure_time || stop.job?.completed_at)
     ? formatTime(stop.actual_departure_time || stop.job?.completed_at)
@@ -106,7 +110,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
       <View
         className="flex-row px-5 py-4.5 rounded-2xl border border-white/[0.08] shadow-md"
         style={{
-          backgroundColor: "#1C1C1E",
+          backgroundColor: C.card,
           shadowColor: "#000000",
           shadowOffset: { width: 0, height: 4 },
           shadowOpacity: 0.3,
@@ -118,7 +122,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
         {/* Left Column: Job Icon inside a circle */}
         <View
           className="w-12 h-12 rounded-full items-center justify-center mr-4.5 flex-shrink-0"
-          style={{ backgroundColor: "rgba(48,209,88, 0.08)" }}
+          style={{ backgroundColor: C.greenTint }}
         >
           {getIcon()}
         </View>
@@ -133,7 +137,7 @@ export default function StopCard({ stop, onPress }: StopCardProps) {
             >
               {titleLabel} — {timeLabel}
             </Text>
-            <Ionicons name="chevron-forward" size={18} color="#30D158" />
+            <Ionicons name="chevron-forward" size={18} color={C.green} />
           </View>
 
           {/* Middle Row: Address */}

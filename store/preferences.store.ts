@@ -9,12 +9,24 @@ export const navigationLabels: Record<NavigationApp, string> = {
   apple: 'Apple Maps',
 };
 
+/** auto follows the phone's own light or dark setting. */
+export type Appearance = 'auto' | 'light' | 'dark';
+export const appearanceLabels: Record<Appearance, string> = {
+  auto: 'Automatic',
+  light: 'Light',
+  dark: 'Dark',
+};
+
 export const usePreferencesStore = create(persist<{
   navigationApp: NavigationApp;
   setNavigationApp: (app: NavigationApp) => void;
+  appearance: Appearance;
+  setAppearance: (appearance: Appearance) => void;
 }>((set) => ({
   navigationApp: 'google',
   setNavigationApp: (navigationApp) => set({ navigationApp }),
+  appearance: 'auto',
+  setAppearance: (appearance) => set({ appearance }),
 }), {
   name: 'syncnox_navigation_preferences',
   storage: createJSONStorage(() => ({

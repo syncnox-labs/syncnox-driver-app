@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -9,6 +14,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useAuthStore } from '@/store/auth.store';
@@ -18,33 +24,32 @@ import { AssignedRoute } from '@/types/route.types';
 import { formatDistance } from '@/utils/distance.utils';
 import { formatTime } from '../_components/homeScreen.utils';
 import {
+  getGroupPassengers,
+  getKindLabel,
   getRouteLegLabel,
   getStopProgress,
   groupRouteStops,
-  isStopFinished,
+  isRouteMissed,
 } from '@/utils/shuttleRoute.utils';
+import NavigateButton from '@/components/ui/NavigateButton';
+import { openNavigation } from '@/utils/navigation';
 
 // ─── Design Tokens ───────────────────────────────────────────────────────────
-const G = '#30D158';
-const CARD = '#1C1C1E';
-const LABEL = '#98989F';
-const SEP = 'rgba(255,255,255,0.08)';
-const AMBER = '#FF9F0A';
-const BLUE = '#0A84FF';
 
-type RouteTab = 'active' | 'upcoming' | 'done';
+type RouteTab = 'active' | 'upcoming' | 'done' | 'missed';
 
 // ─── Status Pill ─────────────────────────────────────────────────────────────
 function StatusPill({ status }: { status: string }) {
   const [color, label] =
-    status === 'in_progress' ? [G, 'In progress']
-    : status === 'upcoming' || status === 'acknowledged' ? [BLUE, 'Scheduled']
-    : status === 'completed' ? [LABEL, 'Done']
-    : [LABEL, 'Ready'];
+    status === 'in_progress' ? [C.green, 'In progress']
+    : status === 'missed' ? [C.red, 'Missed']
+    : status === 'upcoming' || status === 'acknowledged' ? [C.muted, 'Scheduled']
+    : status === 'completed' ? [C.label, 'Done']
+    : [C.label, 'Ready'];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: color }} />
-      <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL }}>{label}</Text>
+      <Text style={{ fontSize: 15, lineHeight: 20, color: C.label }}>{label}</Text>
     </View>
   );
 }
@@ -53,7 +58,7 @@ function StatusPill({ status }: { status: string }) {
 function ChevronRight() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M6 4l4 4-4 4" stroke="#636366" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 4l4 4-4 4" stroke={C.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -71,9 +76,9 @@ function PlayIcon({ color }: { color: string }) {
 function CalIcon() {
   return (
     <Svg width={11} height={11} viewBox="0 0 11 11" fill="none">
-      <Rect x="1" y="2" width="9" height="8" rx="1.5" stroke={LABEL} strokeWidth="1.2" />
-      <Path d="M1 4.5h9" stroke={LABEL} strokeWidth="1" />
-      <Path d="M3.5 1v2M7.5 1v2" stroke={LABEL} strokeWidth="1.2" strokeLinecap="round" />
+      <Rect x="1" y="2" width="9" height="8" rx="1.5" stroke={C.label} strokeWidth="1.2" />
+      <Path d="M1 4.5h9" stroke={C.label} strokeWidth="1" />
+      <Path d="M3.5 1v2M7.5 1v2" stroke={C.label} strokeWidth="1.2" strokeLinecap="round" />
     </Svg>
   );
 }
@@ -82,8 +87,8 @@ function CalIcon() {
 function ClockIcon() {
   return (
     <Svg width={11} height={11} viewBox="0 0 11 11" fill="none">
-      <Circle cx="5.5" cy="5.5" r="4.2" stroke={LABEL} strokeWidth="1.2" />
-      <Path d="M5.5 3.5v2l1.5 1" stroke={LABEL} strokeWidth="1.2" strokeLinecap="round" />
+      <Circle cx="5.5" cy="5.5" r="4.2" stroke={C.label} strokeWidth="1.2" />
+      <Path d="M5.5 3.5v2l1.5 1" stroke={C.label} strokeWidth="1.2" strokeLinecap="round" />
     </Svg>
   );
 }
@@ -92,8 +97,8 @@ function ClockIcon() {
 function MapPinIcon() {
   return (
     <Svg width={11} height={11} viewBox="0 0 11 11" fill="none">
-      <Path d="M5.5 1C3.6 1 2 2.6 2 4.5c0 2.7 3.5 6.5 3.5 6.5S9 7.2 9 4.5C9 2.6 7.4 1 5.5 1z" stroke={LABEL} strokeWidth="1.2" fill="none" />
-      <Circle cx="5.5" cy="4.5" r="1" stroke={LABEL} strokeWidth="1" />
+      <Path d="M5.5 1C3.6 1 2 2.6 2 4.5c0 2.7 3.5 6.5 3.5 6.5S9 7.2 9 4.5C9 2.6 7.4 1 5.5 1z" stroke={C.label} strokeWidth="1.2" fill="none" />
+      <Circle cx="5.5" cy="4.5" r="1" stroke={C.label} strokeWidth="1" />
     </Svg>
   );
 }
@@ -154,7 +159,8 @@ function RouteCard({
   const totalStops = visitGroups.length > 0 ? visitGroups.length : allStops.length;
   const pct = totalActions > 0 ? (completedActions / totalActions) * 100 : 0;
   const isActive = tab === 'active';
-  const isUpcoming = tab === 'upcoming';
+  // A missed route shows like an upcoming one (no bar, no button), with the word Missed.
+  const isUpcoming = tab === 'upcoming' || tab === 'missed';
   const isInProgress = route.assignment_status === 'in_progress';
   const isStarting = startingRouteId === route.route_id;
 
@@ -194,21 +200,21 @@ function RouteCard({
       ].filter(Boolean).join(' · ')
     : '';
 
-  const pillStatus = isInProgress ? 'in_progress' : tab === 'done' ? 'completed' : route.assignment_status === 'acknowledged' && isUpcoming ? 'upcoming' : tab;
+  const pillStatus = isInProgress ? 'in_progress' : tab === 'missed' ? 'missed' : tab === 'done' ? 'completed' : route.assignment_status === 'acknowledged' && isUpcoming ? 'upcoming' : tab;
 
   return (
-    <View style={{ backgroundColor: CARD, borderRadius: 16, marginBottom: 12, overflow: 'hidden' }}>
+    <View style={{ backgroundColor: C.card, borderRadius: 16, marginBottom: 12, overflow: 'hidden' }}>
       <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={{ padding: 20, paddingBottom: 16 }}>
         {/* When, first: the start time is the first thing a driver needs. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
             {legLabel && (
-              <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: legLabel === 'GO' ? G : BLUE }}>
-                {legLabel === 'GO' ? 'TO WORK' : legLabel === 'RETURN' ? 'RETURN' : legLabel}
+              <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: C.label }}>
+                {legLabel === 'GO' ? 'TO WORK' : legLabel === 'RETURN' ? 'RETURN HOME' : legLabel}
               </Text>
             )}
             {route.is_team_leader && (
-              <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: AMBER }}>TEAM LEADER</Text>
+              <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: C.label }}>TEAM LEADER</Text>
             )}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
@@ -219,47 +225,47 @@ function RouteCard({
 
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL, marginBottom: 0 }}>
+            <Text style={{ fontSize: 13, lineHeight: 18, color: C.label, marginBottom: 0 }}>
               {isInProgress ? 'Planned start' : 'Starts'}
             </Text>
-            <Text style={{ fontSize: 40, lineHeight: 46, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.2, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontSize: 40, lineHeight: 46, fontWeight: '700', color: C.text, letterSpacing: 0.2, fontVariant: ['tabular-nums'] }}>
               {startLabel}
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: '#FFFFFF', letterSpacing: -0.41 }}>{dateLabel}</Text>
-            <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.text, letterSpacing: -0.41 }}>{dateLabel}</Text>
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, fontVariant: ['tabular-nums'] }}>
               {endLabel ? `until ${endLabel}` : durationLabel !== '—' ? durationLabel : ''}
             </Text>
           </View>
         </View>
 
-        <Text style={{ fontSize: 17, lineHeight: 22, color: '#FFFFFF', marginTop: 16, letterSpacing: -0.41 }} numberOfLines={1}>
+        <Text style={{ fontSize: 17, lineHeight: 22, color: C.text, marginTop: 16, letterSpacing: -0.41 }} numberOfLines={1}>
           {[
             isShuttle ? `${passengerCount} ${passengerCount === 1 ? 'passenger' : 'passengers'}` : `${totalActions} ${totalActions === 1 ? 'job' : 'jobs'}`,
             `${totalStops} ${totalStops === 1 ? 'stop' : 'stops'}`,
             distanceMi !== '—' ? distanceMi : null,
           ].filter(Boolean).join(' · ')}
         </Text>
-        <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, marginTop: 2, marginBottom: !isUpcoming ? 16 : 0 }} numberOfLines={1}>
+        <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 2, marginBottom: !isUpcoming ? 16 : 0 }} numberOfLines={1}>
           {[vehicleChip, routeName].filter(Boolean).join(' · ')}
         </Text>
 
         {isInProgress && nextVisitLabel && (
-          <View style={{ borderTopWidth: 0.5, borderTopColor: SEP, paddingTop: 12, marginBottom: 14 }}>
-            <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL }}>Next stop</Text>
-            <Text style={{ fontSize: 17, lineHeight: 22, color: '#FFFFFF', letterSpacing: -0.41 }} numberOfLines={1}>{nextVisitLabel}</Text>
+          <View style={{ borderTopWidth: 0.5, borderTopColor: C.sep, paddingTop: 12, marginBottom: 14 }}>
+            <Text style={{ fontSize: 13, lineHeight: 18, color: C.label }}>Next stop</Text>
+            <Text style={{ fontSize: 17, lineHeight: 22, color: C.text, letterSpacing: -0.41 }} numberOfLines={1}>{nextVisitLabel}</Text>
           </View>
         )}
 
         {/* Progress bar — active + done only */}
         {!isUpcoming && (
-          <View style={{ height: 4, backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 2, overflow: 'hidden' }}>
+          <View style={{ height: 4, backgroundColor: C.fill, borderRadius: 2, overflow: 'hidden' }}>
             <View
               style={{
                 height: '100%',
                 width: `${pct}%`,
-                backgroundColor: tab === 'done' ? '#3A3A3C' : G,
+                backgroundColor: tab === 'done' ? C.surface2 : C.green,
                 borderRadius: 99,
               }}
             />
@@ -277,7 +283,7 @@ function RouteCard({
             style={{
               height: 50,
               borderRadius: 14,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: C.text,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
@@ -285,14 +291,14 @@ function RouteCard({
               opacity: isStarting ? 0.6 : 1,
             }}
           >
-            {isStarting && <ActivityIndicator size="small" color="#000000" />}
+            {isStarting && <ActivityIndicator size="small" color={C.onPrimary} />}
             <Text
               style={{
                 fontSize: 17,
                 lineHeight: 22,
                 fontWeight: '600',
                 letterSpacing: -0.41,
-                color: '#000000',
+                color: C.onPrimary,
               }}
             >
               {isStarting ? 'Starting…' : isInProgress ? 'Continue route' : 'Start route'}
@@ -306,7 +312,7 @@ function RouteCard({
         <View
           style={{
             borderTopWidth: 0.5,
-            borderTopColor: SEP,
+            borderTopColor: C.sep,
             paddingHorizontal: 16,
             paddingVertical: 10,
             flexDirection: 'row',
@@ -315,7 +321,7 @@ function RouteCard({
           }}
         >
           <MapPinIcon />
-          <Text style={{ fontSize: 14, color: LABEL, flex: 1 }} numberOfLines={1}>
+          <Text style={{ fontSize: 14, color: C.label, flex: 1 }} numberOfLines={1}>
             {(visitGroups[0] ?? groups[0])?.representative?.address_formatted ?? 'Route details pending'}
           </Text>
         </View>
@@ -324,37 +330,173 @@ function RouteCard({
   );
 }
 
-// ─── Empty State ──────────────────────────────────────────────────────────────
-function EmptyTab({ tab }: { tab: RouteTab }) {
-  const msgs: Record<RouteTab, { title: string; sub: string }> = {
-    active: { title: 'No active routes', sub: 'Check Upcoming for scheduled routes.' },
-    upcoming: { title: 'No upcoming routes', sub: "Your dispatcher hasn't shared any yet." },
-    done: { title: 'No completed routes', sub: 'Completed routes will appear here.' },
+// ─── Now: the running route, reduced to the next stop ─────────────────────────
+/**
+ * While a route is running, the driver needs one thing: where to go next.
+ * This card shows that stop large, with the two actions that go with it (drive there, record it).
+ * Everything else about the route is one tap away, not on the screen.
+ */
+function NowCard({
+  route,
+  defaultTemplate,
+  onOpenRoute,
+  onOpenMap,
+}: {
+  route: AssignedRoute;
+  defaultTemplate?: AssignedRoute['job_template_type'] | null;
+  onOpenRoute: () => void;
+  onOpenMap: () => void;
+}) {
+  const tpl = route.job_template_type ?? defaultTemplate ?? 'pickup_delivery_job';
+  const isShuttle = tpl === 'worker_shuttle';
+  const visits = groupRouteStops(route, tpl).filter((g) => g.kind !== 'start' && g.kind !== 'end');
+  const next = visits.find((g) => g.progress === 'pending' || g.progress === 'partial');
+  const jobStops = (route.stops ?? []).filter((s) => !!s.job);
+  const done = jobStops.filter((s) => getStopProgress(s) === 'completed').length;
+  const pct = jobStops.length > 0 ? (done / jobStops.length) * 100 : 0;
+  const legLabel = getRouteLegLabel(route);
+  const legText = legLabel === 'GO' ? 'To work' : legLabel === 'RETURN' ? 'Return home' : null;
+
+  const rep = next?.representative;
+  const passengers = next && isShuttle ? getGroupPassengers(next) : [];
+  const kindLabel = next ? getKindLabel(next.kind, tpl) : '';
+  const single = rep ? [rep.job?.first_name, rep.job?.last_name].filter(Boolean).join(' ') || rep.job?.business_name : '';
+  const who = isShuttle
+    ? passengers.length === 1
+      ? passengers[0].name
+      : `${passengers.length} passengers`
+    : single || '';
+  const address = rep?.address_formatted || rep?.job?.address_formatted || '';
+  const workplaces = Array.from(new Set(passengers.map((p) => p.workplace).filter(Boolean)));
+  const names = passengers.length > 1 ? passengers.map((p) => p.name).join(', ') : '';
+
+  const openStop = () => {
+    if (!next || !rep) return;
+    router.push({
+      pathname: '/(home)/stop-detail',
+      params: {
+        stopId: rep.id,
+        routeId: route.route_id,
+        groupStopIds: next.stops.map((s) => s.id).join(','),
+      },
+    });
   };
-  const { title, sub } = msgs[tab];
+
+  const footer = (
+    <View style={{ flexDirection: 'row', borderTopWidth: 0.5, borderTopColor: C.sep }}>
+      <TouchableOpacity onPress={onOpenRoute} activeOpacity={0.6} accessibilityRole="button"
+        style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <Ionicons name="list" size={18} color={C.text} />
+        <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text }}>All {visits.length} stops</Text>
+      </TouchableOpacity>
+      <View style={{ width: 0.5, backgroundColor: C.sep }} />
+      <TouchableOpacity onPress={onOpenMap} activeOpacity={0.6} accessibilityRole="button"
+        style={{ flex: 1, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <Ionicons name="map-outline" size={18} color={C.text} />
+        <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text }}>Map</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
-    <View style={{ alignItems: 'center', paddingTop: 60 }}>
-      <Text style={{ fontSize: 17, color: LABEL, marginBottom: 6 }}>{title}</Text>
-      <Text style={{ fontSize: 15, color: '#3A3A3C', textAlign: 'center' }}>{sub}</Text>
+    <View style={{ backgroundColor: C.card, borderRadius: 20, marginBottom: 12, overflow: 'hidden' }}>
+      <View style={{ padding: 20 }}>
+        {next && rep ? (
+          <>
+            <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: C.label, textTransform: 'uppercase' }}>
+              Next stop · {next.displayNumber ?? ''} of {visits.length}
+            </Text>
+            <Text style={{ fontSize: 48, lineHeight: 54, fontWeight: '700', color: C.text, letterSpacing: 0.2, fontVariant: ['tabular-nums'], marginTop: 2 }}>
+              {rep.planned_arrival_time ? formatTime(rep.planned_arrival_time) : 'Time not set'}
+            </Text>
+            <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: C.text, letterSpacing: 0.35, marginTop: 10 }} numberOfLines={2}>
+              {[kindLabel, who].filter(Boolean).join(' · ')}
+            </Text>
+            {!!names && (
+              <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 2 }} numberOfLines={2}>{names}</Text>
+            )}
+            {!!address && (
+              <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text, marginTop: 6 }} numberOfLines={2}>{address}</Text>
+            )}
+            {workplaces.length === 1 && (
+              <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 2 }} numberOfLines={1}>Works at {workplaces[0]}</Text>
+            )}
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 18 }}>
+              <NavigateButton
+                variant="primary"
+                style={{ flex: 1 }}
+                onPress={() => {
+                  void openNavigation({
+                    lat: rep.location?.lat ?? rep.job?.location?.lat,
+                    lng: rep.location?.lng ?? rep.job?.location?.lng,
+                    address,
+                  });
+                }}
+              />
+              <TouchableOpacity onPress={openStop} activeOpacity={0.7} accessibilityRole="button"
+                style={{ flex: 1, height: 50, borderRadius: 14, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: C.text }}>
+                  {isShuttle ? (next.kind === 'dropoff' ? 'Record drop-off' : 'Record pickup') : 'Open stop'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', letterSpacing: 0.4, color: C.label, textTransform: 'uppercase' }}>
+              Route in progress
+            </Text>
+            <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '700', color: C.text, letterSpacing: 0.36, marginTop: 2 }}>
+              Every stop is recorded
+            </Text>
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 4 }}>
+              Open the stops to check them. The route closes when your dispatcher or the last stop completes it.
+            </Text>
+          </>
+        )}
+
+        <View style={{ marginTop: 20 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8, gap: 12 }}>
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, flex: 1 }} numberOfLines={1}>
+              {[legText, route.name ?? `Route #${route.route_id}`].filter(Boolean).join(' · ')}
+            </Text>
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, fontVariant: ['tabular-nums'] }}>
+              {done} of {jobStops.length} done
+            </Text>
+          </View>
+          <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
+            style={{ height: 4, backgroundColor: C.fill, borderRadius: 2, overflow: 'hidden' }}>
+            <View style={{ height: '100%', width: `${pct}%`, backgroundColor: C.green }} />
+          </View>
+        </View>
+      </View>
+      {footer}
     </View>
   );
 }
 
-// ─── Main Routes Screen ───────────────────────────────────────────────────────
-export default function RoutesScreen() {
-  const { assignedRoute, allRoutes, distanceUnit, isLoading, fetchMyRoutes, selectRoute } = useRouteStore();
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Text accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: C.text, letterSpacing: 0.35, marginTop: 16, marginBottom: 10 }}>
+      {children}
+    </Text>
+  );
+}
+
+// ─── Today ────────────────────────────────────────────────────────────────────
+export default function TodayScreen() {
+  useScheme();
+  const { allRoutes, isLoading, fetchMyRoutes, selectRoute } = useRouteStore();
   const authTemplate = useAuthStore((s) => s.jobTemplate);
-  const [tab, setTab] = useState<RouteTab>('active');
   const { requestStart, startingRouteId } = useStartRoute();
 
   useEffect(() => {
     fetchMyRoutes();
   }, [fetchMyRoutes]);
 
-  // Current date label
   const today = new Date();
   const todayIso = localIsoDate(today);
-  const dateLabel = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const dateLabel = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
   const sortChronological = (routes: AssignedRoute[]) =>
     [...routes].sort((a, b) => {
@@ -366,68 +508,20 @@ export default function RoutesScreen() {
       return a.route_id - b.route_id;
     });
 
-  // Split routes from allRoutes into active, upcoming, and done tabs
-  const nonCompleted = allRoutes.filter((r) => r.assignment_status !== 'completed');
-  const todayOpen = sortChronological(
-    nonCompleted.filter(
-      (r) =>
-        r.assignment_status === 'in_progress' ||
-        (r.scheduled_date && r.scheduled_date.slice(0, 10) === todayIso),
-    ),
-  );
-
-  const currentActive =
-    nonCompleted.find((r) => r.assignment_status === 'in_progress') ??
-    nonCompleted.find((r) => r.assignment_status === 'acknowledged') ??
-    nonCompleted.find((r) => r.assignment_status === 'pending') ??
-    null;
-
-  // Show all of today's open legs (e.g. GO + RETURN) under Active; fall back to currentActive if none are dated today
-  const activeRoutes = todayOpen.length > 0 ? todayOpen : currentActive ? [currentActive] : [];
-  const activeIdSet = new Set(activeRoutes.map((r) => r.route_id));
-  const upcomingRoutes = sortChronological(nonCompleted.filter((r) => !activeIdSet.has(r.route_id)));
-  const doneRoutes = allRoutes.filter((r) => r.assignment_status === 'completed');
-
-  // Daily summary pills aggregate across all of today's routes (including completed morning legs)
-  const todayAllRoutes = allRoutes.filter(
-    (r) => r.scheduled_date && r.scheduled_date.slice(0, 10) === todayIso,
-  );
-  const summaryRoutes =
-    todayAllRoutes.length > 0 ? todayAllRoutes : assignedRoute ? [assignedRoute] : [];
-
-  const summaryJobStops = summaryRoutes.flatMap((r) => (r.stops ?? []).filter((s) => !!s.job));
-  const summaryVisits = summaryRoutes.flatMap((r) =>
-    groupRouteStops(r, r.job_template_type ?? authTemplate).filter(
-      (g) => g.kind !== 'start' && g.kind !== 'end',
-    ),
-  );
-  // A shuttle passenger is two stops (pickup and drop-off) of one job. Count people, not stops:
-  // someone is done when every one of their stops is.
-  const stopsByJob = new Map<number, typeof summaryJobStops>();
-  for (const stop of summaryJobStops) {
-    const id = stop.job!.id;
-    stopsByJob.set(id, [...(stopsByJob.get(id) ?? []), stop]);
-  }
-  const countPeople = authTemplate === 'worker_shuttle';
-  const totalJobCount = countPeople ? stopsByJob.size : summaryJobStops.length;
-  const completedJobCount = countPeople
-    ? [...stopsByJob.values()].filter((stops) => stops.every((s) => getStopProgress(s) === 'completed')).length
-    : summaryJobStops.filter((s) => getStopProgress(s) === 'completed').length;
-
-  const totalStops = summaryVisits.length;
-  const completedCount = summaryVisits.filter(
-    (g) => g.progress === 'completed' || g.progress === 'skipped',
-  ).length;
-
-  const distanceM = summaryRoutes.reduce((acc, r) => acc + (r.total_distance_meters ?? 0), 0);
-  const distanceMi = formatDistance(distanceM, distanceUnit);
-
-  const tabRoutes: Record<RouteTab, AssignedRoute[]> = {
-    active: activeRoutes,
-    upcoming: upcomingRoutes,
-    done: doneRoutes,
-  };
-  const displayed = tabRoutes[tab];
+  // Four groups, each route in exactly one:
+  //   running  - started and not finished: shown as the next stop
+  //   ready    - for today (or with no date) and not started: can be started
+  //   upcoming - for a later day
+  //   missed   - its day passed and it was never started: shown, but cannot be started
+  const open = allRoutes.filter((r) => r.assignment_status !== 'completed');
+  const running = sortChronological(open.filter((r) => r.assignment_status === 'in_progress'));
+  const notStarted = open.filter((r) => r.assignment_status !== 'in_progress');
+  const missed = sortChronological(notStarted.filter((r) => isRouteMissed(r, today))).reverse();
+  const missedIds = new Set(missed.map((r) => r.route_id));
+  const dayOf = (r: AssignedRoute) => r.scheduled_date?.slice(0, 10) ?? '';
+  const ready = sortChronological(notStarted.filter((r) => !missedIds.has(r.route_id) && dayOf(r) <= todayIso));
+  const upcoming = sortChronological(notStarted.filter((r) => !missedIds.has(r.route_id) && dayOf(r) > todayIso));
+  const nothing = running.length + ready.length + upcoming.length + missed.length === 0;
 
   const openRouteDetail = (route: AssignedRoute) => {
     selectRoute(route.route_id);
@@ -436,70 +530,31 @@ export default function RoutesScreen() {
       params: { routeId: String(route.route_id) },
     });
   };
+  const openMap = (route: AssignedRoute) => {
+    selectRoute(route.route_id);
+    router.push('/(home)/(tabs)/map' as any);
+  };
 
-  const TAB_CFG: { key: RouteTab; label: string }[] = [
-    { key: 'active', label: 'Active' },
-    { key: 'upcoming', label: 'Upcoming' },
-    { key: 'done', label: 'Done' },
-  ];
+  const card = (route: AssignedRoute, tab: RouteTab) => (
+    <RouteCard
+      key={route.route_id}
+      route={route}
+      tab={tab}
+      defaultTemplate={authTemplate}
+      onPress={() => openRouteDetail(route)}
+      onStart={() => requestStart(route, () => openRouteDetail(route))}
+      startingRouteId={startingRouteId}
+    />
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <StatusBar barStyle="light-content" />
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-        {/* ── Header ── */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
-          <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', color: LABEL, letterSpacing: 0.4, textTransform: 'uppercase' }}>
-            {dateLabel}
-          </Text>
-          <Text accessibilityRole="header" style={{ fontSize: 34, lineHeight: 41, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.37, marginBottom: 6 }}>
-            Routes
-          </Text>
-          {/* One line of progress instead of three tiles: the card below is the content. */}
-          <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, marginBottom: 16, fontVariant: ['tabular-nums'] }}>
-            {totalJobCount > 0
-              ? [
-                  `${completedJobCount} of ${totalJobCount} ${authTemplate === 'worker_shuttle' ? 'passengers' : 'jobs'} done`,
-                  totalStops > 0 ? `${completedCount} of ${totalStops} stops` : null,
-                  distanceMi !== '—' ? distanceMi : null,
-                ].filter(Boolean).join('  ·  ')
-              : 'Nothing assigned for today yet'}
-          </Text>
-
-          {/* ── Segmented control ── */}
-          <View
-            accessibilityRole="tablist"
-            style={{ flexDirection: 'row', backgroundColor: 'rgba(118,118,128,0.24)', borderRadius: 9, padding: 2, marginBottom: 16 }}
-          >
-            {TAB_CFG.map(({ key, label }) => (
-              <TouchableOpacity
-                key={key}
-                onPress={() => setTab(key)}
-                activeOpacity={0.8}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === key }}
-                style={{
-                  flex: 1,
-                  height: 32,
-                  justifyContent: 'center',
-                  borderRadius: 7,
-                  backgroundColor: tab === key ? '#636366' : 'transparent',
-                  alignItems: 'center',
-                }}
-              >
-                <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: tab === key ? '600' : '400', color: '#FFFFFF', letterSpacing: -0.08 }}>
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* ── Content ── */}
-        {isLoading ? (
+        {isLoading && allRoutes.length === 0 ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={G} size="large" />
-            <Text style={{ color: LABEL, fontSize: 15, marginTop: 12 }}>Loading routes...</Text>
+            <ActivityIndicator color={C.label} size="large" />
+            <Text style={{ color: C.label, fontSize: 15, marginTop: 12 }}>Loading your routes</Text>
           </View>
         ) : (
           <ScrollView
@@ -507,29 +562,73 @@ export default function RoutesScreen() {
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32 }}
             showsVerticalScrollIndicator={false}
             refreshControl={
-              <RefreshControl refreshing={isLoading} onRefresh={fetchMyRoutes} tintColor={G} colors={[G]} />
+              <RefreshControl refreshing={isLoading} onRefresh={fetchMyRoutes} tintColor={C.label} colors={[C.label]} />
             }
           >
-            {displayed.length === 0 ? (
-              <EmptyTab tab={tab} />
-            ) : (
-              displayed.map((route) => (
-                <RouteCard
-                  key={route.route_id}
-                  route={route}
-                  tab={tab}
-                  defaultTemplate={authTemplate}
-                  onPress={() => openRouteDetail(route)}
-                  onStart={() => {
-                    if (route.assignment_status === 'in_progress') {
-                      openRouteDetail(route);
-                    } else {
-                      requestStart(route, () => openRouteDetail(route));
-                    }
-                  }}
-                  startingRouteId={startingRouteId}
-                />
-              ))
+            <View style={{ paddingTop: 12, marginBottom: 16 }}>
+              <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.label, letterSpacing: 0.4, textTransform: 'uppercase' }}>
+                {dateLabel}
+              </Text>
+              <Text accessibilityRole="header" style={{ fontSize: 34, lineHeight: 41, fontWeight: '700', color: C.text, letterSpacing: 0.37 }}>
+                Today
+              </Text>
+            </View>
+
+            {running.map((route) => (
+              <NowCard
+                key={route.route_id}
+                route={route}
+                defaultTemplate={authTemplate}
+                onOpenRoute={() => openRouteDetail(route)}
+                onOpenMap={() => openMap(route)}
+              />
+            ))}
+
+            {ready.length > 0 && (
+              <>
+                {running.length > 0 && <SectionTitle>Up next</SectionTitle>}
+                {ready.map((r) => card(r, 'active'))}
+              </>
+            )}
+
+            {nothing && (
+              <View style={{ alignItems: 'center', paddingTop: 80, paddingHorizontal: 24 }}>
+                <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: C.text, marginBottom: 6 }}>No routes yet</Text>
+                <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, textAlign: 'center' }}>
+                  When your dispatcher shares a route with you, it shows up here. Pull down to check again.
+                </Text>
+              </View>
+            )}
+            {!nothing && running.length + ready.length === 0 && (
+              <View style={{ backgroundColor: C.card, borderRadius: 16, padding: 20, marginBottom: 12 }}>
+                <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.text }}>Nothing to drive today</Text>
+                <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 2 }}>
+                  Your next route is listed below. Finished routes are under Schedule.
+                </Text>
+              </View>
+            )}
+
+            {upcoming.length > 0 && (
+              <>
+                <SectionTitle>Upcoming</SectionTitle>
+                {upcoming.slice(0, 3).map((r) => card(r, 'upcoming'))}
+                {upcoming.length > 3 && (
+                  <TouchableOpacity onPress={() => router.push('/(home)/(tabs)/calendar' as any)} activeOpacity={0.6} accessibilityRole="button"
+                    style={{ height: 44, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 17, lineHeight: 22, color: C.text }}>See all {upcoming.length} in Schedule</Text>
+                  </TouchableOpacity>
+                )}
+              </>
+            )}
+
+            {missed.length > 0 && (
+              <>
+                <SectionTitle>Missed</SectionTitle>
+                <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: -6, marginBottom: 12 }}>
+                  The day for these has passed and they were not started. Ask your dispatcher to share them again if they still need driving.
+                </Text>
+                {missed.slice(0, 5).map((r) => card(r, 'missed'))}
+              </>
             )}
           </ScrollView>
         )}

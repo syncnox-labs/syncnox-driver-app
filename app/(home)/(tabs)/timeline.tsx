@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import React, { useEffect } from 'react';
 import {
   View,
@@ -25,13 +30,6 @@ import {
 import { formatTime } from '../_components/homeScreen.utils';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#30D158';
-const CARD = '#1C1C1E';
-const LABEL = '#98989F';
-const SEP = 'rgba(84,84,88,0.65)';
-const AMBER = '#FF9F0A';
-const RED = '#FF453A';
-const BLUE = '#0A84FF';
 
 function localIsoDate(d: Date): string {
   const y = d.getFullYear();
@@ -43,16 +41,16 @@ function localIsoDate(d: Date): string {
 function ChevronRight() {
   return (
     <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
-      <Path d="M6 4l4 4-4 4" stroke="#3A3A3C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M6 4l4 4-4 4" stroke={C.surface2} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
 
 function statusColor(status: StopProgress): string {
-  if (status === 'completed') return G;
-  if (status === 'failed') return RED;
-  if (status === 'skipped') return LABEL;
-  return AMBER;
+  if (status === 'completed') return C.green;
+  if (status === 'failed') return C.red;
+  if (status === 'skipped') return C.label;
+  return C.amber;
 }
 
 function statusLabel(status: StopProgress, kind: StopKind, template?: JobTemplateType | null): string {
@@ -68,6 +66,7 @@ interface TimelineItem {
 }
 
 export default function TimelineScreen() {
+  useScheme();
   const { assignedRoute, allRoutes, fetchMyRoutes, selectRoute } = useRouteStore();
   const authTemplate = useAuthStore((s) => s.jobTemplate);
 
@@ -112,17 +111,17 @@ export default function TimelineScreen() {
   const failedCount = doneItems.filter(({ stop }) => getStopProgress(stop) === 'failed').length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <StatusBar barStyle={C.statusBar} backgroundColor="transparent" translucent />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* ── Header: date, title, and one honest line. A no-show is counted as a no-show, never as done. ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20 }}>
-          <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL, textTransform: 'uppercase', letterSpacing: 0.4 }}>{dateLabel}</Text>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: '#FFFFFF', letterSpacing: 0.37, lineHeight: 41 }}>
+          <Text style={{ fontSize: 13, lineHeight: 18, color: C.label, textTransform: 'uppercase', letterSpacing: 0.4 }}>{dateLabel}</Text>
+          <Text style={{ fontSize: 34, fontWeight: '700', color: C.text, letterSpacing: 0.37, lineHeight: 41 }}>
             Activity
           </Text>
           {doneItems.length > 0 && (
-            <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, marginTop: 4, fontVariant: ['tabular-nums'] }}>
               {[
                 `${completedCount} ${isShuttle ? 'boarded or dropped off' : 'delivered'}`,
                 failedCount > 0 ? `${failedCount} ${isShuttle ? (failedCount === 1 ? 'no-show' : 'no-shows') : 'failed'}` : null,
@@ -140,17 +139,17 @@ export default function TimelineScreen() {
         >
           {doneItems.length === 0 ? (
             <View style={{ alignItems: 'center', paddingTop: 80, paddingHorizontal: 24 }}>
-              <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: '#FFFFFF', marginBottom: 6 }}>
+              <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: '700', color: C.text, marginBottom: 6 }}>
                 {isShuttle ? 'No activity yet' : 'No deliveries yet'}
               </Text>
-              <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, textAlign: 'center' }}>
+              <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, textAlign: 'center' }}>
                 {isShuttle
                   ? 'Each pickup and drop-off you record shows up here.'
                   : 'Each stop you complete shows up here.'}
               </Text>
             </View>
           ) : (
-            <View style={{ backgroundColor: CARD, borderRadius: 16, overflow: 'hidden' }}>
+            <View style={{ backgroundColor: C.card, borderRadius: 16, overflow: 'hidden' }}>
               {doneItems.map(({ route, stop }, i) => {
                 const tpl = route.job_template_type ?? authTemplate ?? 'pickup_delivery_job';
                 const kind = getStopKind(stop, tpl);
@@ -201,19 +200,19 @@ export default function TimelineScreen() {
                         paddingVertical: 12,
                         paddingRight: 14,
                         borderBottomWidth: isLast ? 0 : 0.5,
-                        borderBottomColor: SEP,
+                        borderBottomColor: C.sep,
                       }}
                     >
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                          <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: '#FFFFFF', flex: 1 }} numberOfLines={1}>
+                          <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: C.text, flex: 1 }} numberOfLines={1}>
                             {name}
                           </Text>
                           {!!timeStr && (
-                            <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL, fontVariant: ['tabular-nums'] }}>{timeStr}</Text>
+                            <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, fontVariant: ['tabular-nums'] }}>{timeStr}</Text>
                           )}
                         </View>
-                        <Text style={{ fontSize: 15, lineHeight: 20, color: LABEL }} numberOfLines={1}>
+                        <Text style={{ fontSize: 15, lineHeight: 20, color: C.label }} numberOfLines={1}>
                           <Text style={{ color: sColor }}>{sLabel}</Text>
                           {legLabel ? ` · ${legLabel === 'GO' ? 'To work' : legLabel === 'RETURN' ? 'Return home' : legLabel}` : ''}
                           {address ? ` · ${address}` : ''}

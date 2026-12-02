@@ -84,7 +84,7 @@ export default function WelcomeScreen() {
               drop-off.
             </Text>
 
-            <PrimaryButton label="I have an activation key" onPress={() => router.push("/login")} style={{ width: "100%" }} />
+            <PrimaryButton tone="onPhoto" label="I have an activation key" onPress={() => router.push("/login")} style={{ width: "100%" }} />
             <Text style={{ fontSize: 13, lineHeight: 18, color: LABEL, textAlign: "center", marginTop: 14, marginBottom: 8 }}>
               Your dispatcher gives you the key.
             </Text>

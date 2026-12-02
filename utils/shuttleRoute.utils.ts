@@ -236,3 +236,30 @@ export function getRouteLegLabel(route: Pick<AssignedRoute, 'leg'>): string | nu
   return null;
 }
 
+
+// ─────────────────────────────────────────────────────────────── //
+// Missed routes
+// ─────────────────────────────────────────────────────────────── //
+
+function localIsoDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * A route is missed when its day is over and nobody started it.
+ * It can no longer be started from the app, so a driver cannot begin the wrong day's route by mistake.
+ * A night route that runs past midnight is not missed until its last planned stop time has passed.
+ */
+export function isRouteMissed(
+  route: Pick<AssignedRoute, 'assignment_status' | 'scheduled_date' | 'stops'>,
+  now: Date = new Date(),
+): boolean {
+  if (route.assignment_status !== 'pending' && route.assignment_status !== 'acknowledged') return false;
+  const day = route.scheduled_date?.slice(0, 10);
+  if (!day || day >= localIsoDay(now)) return false;
+  const plannedTimes = (route.stops ?? [])
+    .map((s) => (s.planned_arrival_time ? new Date(s.planned_arrival_time).getTime() : NaN))
+    .filter((t) => !Number.isNaN(t));
+  if (plannedTimes.length > 0 && Math.max(...plannedTimes) > now.getTime()) return false;
+  return true;
+}

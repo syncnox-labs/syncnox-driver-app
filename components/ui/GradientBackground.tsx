@@ -1,5 +1,9 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
 import { LinearGradient } from "expo-linear-gradient";
 import { View } from "react-native";
+import { C } from "@/constants/theme";
 
 interface GradientBackgroundProps {
   children: React.ReactNode;
@@ -18,7 +22,7 @@ export default function GradientBackground({
 }: GradientBackgroundProps) {
   if (isBlack) {
     return (
-      <View className={`flex-1 bg-bg-deep ${className ?? ""}`}>{children}</View>
+      <View className={`flex-1 ${className ?? ""}`} style={{ backgroundColor: C.bg }}>{children}</View>
     );
   }
 

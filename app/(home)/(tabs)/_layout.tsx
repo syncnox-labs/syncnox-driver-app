@@ -1,14 +1,18 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import { Tabs } from 'expo-router';
 import { Platform, View } from 'react-native';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 
 // The active tab is white, not green: color is kept for meaning.
-const INACTIVE = '#8E8E93';
 
 // ── Custom SVG Icons matching Figma ─────────────────────────────────────────
 
 function RoutesIcon({ active }: { active: boolean }) {
-  const c = active ? '#FFFFFF' : INACTIVE;
+  const c = active ? C.text : C.label;
   const sw = active ? 2.2 : 1.8;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22" fill="none">
@@ -18,7 +22,7 @@ function RoutesIcon({ active }: { active: boolean }) {
 }
 
 function CalendarIcon({ active }: { active: boolean }) {
-  const c = active ? '#FFFFFF' : INACTIVE;
+  const c = active ? C.text : C.label;
   const sw = active ? 2 : 1.8;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22" fill="none">
@@ -32,7 +36,7 @@ function CalendarIcon({ active }: { active: boolean }) {
 }
 
 function MapIcon({ active }: { active: boolean }) {
-  const c = active ? '#FFFFFF' : INACTIVE;
+  const c = active ? C.text : C.label;
   const sw = active ? 2 : 1.8;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22" fill="none">
@@ -43,7 +47,7 @@ function MapIcon({ active }: { active: boolean }) {
 }
 
 function DriverIcon({ active }: { active: boolean }) {
-  const c = active ? '#FFFFFF' : INACTIVE;
+  const c = active ? C.text : C.label;
   const sw = active ? 2 : 1.8;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22" fill="none">
@@ -54,7 +58,7 @@ function DriverIcon({ active }: { active: boolean }) {
 }
 
 function TimelineIcon({ active }: { active: boolean }) {
-  const c = active ? '#FFFFFF' : INACTIVE;
+  const c = active ? C.text : C.label;
   const sw = active ? 2 : 1.8;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22" fill="none">
@@ -65,7 +69,7 @@ function TimelineIcon({ active }: { active: boolean }) {
 }
 
 function SettingsIcon({ active }: { active: boolean }) {
-  const c = active ? '#FFFFFF' : INACTIVE;
+  const c = active ? C.text : C.label;
   const sw = active ? 2 : 1.8;
   return (
     <Svg width={22} height={22} viewBox="0 0 22 22" fill="none">
@@ -81,16 +85,17 @@ function SettingsIcon({ active }: { active: boolean }) {
 }
 
 export default function TabLayout() {
+  useScheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#FFFFFF',
-        tabBarInactiveTintColor: INACTIVE,
+        tabBarActiveTintColor: C.text,
+        tabBarInactiveTintColor: C.label,
         tabBarStyle: {
           // A translucent bar with a hairline, the way iOS draws its own.
-          backgroundColor: 'rgba(22,22,24,0.88)',
-          borderTopColor: 'rgba(84,84,88,0.65)',
+          backgroundColor: C.bar,
+          borderTopColor: C.sep,
           borderTopWidth: 0.5,
           height: Platform.OS === 'ios' ? 84 : 76,
           paddingTop: 6,
@@ -108,35 +113,15 @@ export default function TabLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: 'Routes',
+          title: 'Today',
           tabBarIcon: ({ focused }) => <RoutesIcon active={focused} />,
         }}
       />
       <Tabs.Screen
         name="calendar"
         options={{
-          title: 'Calendar',
+          title: 'Schedule',
           tabBarIcon: ({ focused }) => <CalendarIcon active={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="map"
-        options={{
-          title: 'Map',
-          tabBarIcon: ({ focused }) => <MapIcon active={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="driver"
-        options={{
-          href: null,
-        }}
-      />
-      <Tabs.Screen
-        name="timeline"
-        options={{
-          title: 'Activity',
-          tabBarIcon: ({ focused }) => <TimelineIcon active={focused} />,
         }}
       />
       <Tabs.Screen
@@ -146,6 +131,11 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => <SettingsIcon active={focused} />,
         }}
       />
+      {/* Still reachable from inside a route, but no longer tabs of their own. */}
+      {/* The map has no tab of its own, but stays a real screen so a route can open it. */}
+      <Tabs.Screen name="map" options={{ title: 'Map', tabBarItemStyle: { display: 'none' } }} />
+      <Tabs.Screen name="timeline" options={{ href: null }} />
+      <Tabs.Screen name="driver" options={{ href: null }} />
     </Tabs>
   );
 }

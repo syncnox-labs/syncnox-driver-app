@@ -1,3 +1,7 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { C } from '@/constants/theme';
 import { Button as PaperButton } from 'react-native-paper';
 import { ViewStyle } from 'react-native';
 
@@ -8,12 +12,14 @@ interface PrimaryButtonProps {
   loading?: boolean;
   variant?: 'filled' | 'outline';
   style?: ViewStyle;
+  /** onPhoto: always a white button with black text, for screens that are dark in both looks. */
+  tone?: 'auto' | 'onPhoto';
 }
 
 /**
  * Syncnox CTA button — wraps React Native Paper's Button.
- * 'filled'  → contained mode (solid green bg)
- * 'outline' → outlined mode (green border, transparent bg)
+ * 'filled'  → solid neutral button
+ * 'outline' → hairline border, transparent
  *
  * Paper handles accessibility, ripple, loading, and disabled states.
  */
@@ -24,7 +30,10 @@ export default function PrimaryButton({
   loading = false,
   variant = 'filled',
   style,
+  tone = 'auto',
 }: PrimaryButtonProps) {
+  const fill = tone === 'onPhoto' ? '#FFFFFF' : C.text;
+  const ink = tone === 'onPhoto' ? '#000000' : C.onPrimary;
   return (
     <PaperButton
       mode={variant === 'filled' ? 'contained' : 'outlined'}
@@ -38,7 +47,7 @@ export default function PrimaryButton({
           justifyContent: 'center',
         },
         variant === 'outline' && {
-          borderColor: 'rgba(84,84,88,0.65)',
+          borderColor: C.sep,
           borderWidth: 0.5,
         },
         style,
@@ -49,10 +58,10 @@ export default function PrimaryButton({
         lineHeight: 22,
         fontWeight: '600',
         letterSpacing: -0.41,
-        color: variant === 'filled' ? '#000000' : '#FFFFFF',
+        color: variant === 'filled' ? ink : fill,
       }}
-      // The main action is white, so it is never read as a status color.
-      buttonColor={variant === 'filled' ? '#FFFFFF' : 'transparent'}
+      // The main action is the strongest neutral, so it is never read as a status color.
+      buttonColor={variant === 'filled' ? fill : 'transparent'}
       rippleColor="rgba(0,0,0,0.12)"
     >
       {label}

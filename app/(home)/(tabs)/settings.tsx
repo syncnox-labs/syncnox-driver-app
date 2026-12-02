@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import { Alert } from '@/utils/alert';
 import React, { useState } from "react";
 import {
@@ -16,34 +21,32 @@ import Constants from "expo-constants";
 import GradientBackground from "@/components/ui/GradientBackground";
 import { useAuthStore } from "@/store/auth.store";
 import { useRouteStore } from "@/store/route.store";
-import { navigationLabels, usePreferencesStore } from "@/store/preferences.store";
+import { appearanceLabels, navigationLabels, usePreferencesStore } from "@/store/preferences.store";
 
 // ------------------------------------------------------------------ //
 // Grouped list, drawn the way iOS Settings draws one
 // ------------------------------------------------------------------ //
 
-const LABEL = "#98989F";
-const SEP = "rgba(84,84,88,0.65)";
 
 function Group({ title, footer, children }: { title?: string; footer?: string; children: React.ReactNode }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
     <View style={{ marginHorizontal: 20, marginTop: title ? 28 : 20 }}>
       {!!title && (
-        <Text style={{ color: LABEL, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginBottom: 7 }}>
+        <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginBottom: 7 }}>
           {title.toUpperCase()}
         </Text>
       )}
-      <View style={{ backgroundColor: "#1C1C1E", borderRadius: 16, overflow: "hidden" }}>
+      <View style={{ backgroundColor: C.card, borderRadius: 16, overflow: "hidden" }}>
         {rows.map((row, i) => (
           <View key={i}>
             {row}
-            {i < rows.length - 1 && <View style={{ height: 0.5, backgroundColor: SEP, marginLeft: 16 }} />}
+            {i < rows.length - 1 && <View style={{ height: 0.5, backgroundColor: C.sep, marginLeft: 16 }} />}
           </View>
         ))}
       </View>
       {!!footer && (
-        <Text style={{ color: LABEL, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 7 }}>{footer}</Text>
+        <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, paddingHorizontal: 16, marginTop: 7 }}>{footer}</Text>
       )}
     </View>
   );
@@ -66,7 +69,7 @@ function SettingRow({ label, value, onPress, isDestructive = false }: SettingRow
           fontSize: 17,
           lineHeight: 22,
           letterSpacing: -0.41,
-          color: isDestructive ? "#FF453A" : "#FFFFFF",
+          color: isDestructive ? C.red : C.text,
         }}
       >
         {label}
@@ -74,11 +77,11 @@ function SettingRow({ label, value, onPress, isDestructive = false }: SettingRow
       {!isDestructive && (
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
           {!!value && (
-            <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: LABEL, flexShrink: 1, textAlign: "right" }} numberOfLines={1}>
+            <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.label, flexShrink: 1, textAlign: "right" }} numberOfLines={1}>
               {value}
             </Text>
           )}
-          {!!onPress && <Ionicons name="chevron-forward" size={17} color="#636366" />}
+          {!!onPress && <Ionicons name="chevron-forward" size={17} color={C.muted} />}
         </View>
       )}
     </View>
@@ -99,9 +102,10 @@ function SettingRow({ label, value, onPress, isDestructive = false }: SettingRow
 // ------------------------------------------------------------------ //
 
 export default function SettingsTabScreen() {
+  useScheme();
   const { logout, driverName, driverId } = useAuthStore();
   const { distanceUnit, setDistanceUnit } = useRouteStore();
-  const { navigationApp, setNavigationApp } = usePreferencesStore();
+  const { navigationApp, setNavigationApp, appearance, setAppearance } = usePreferencesStore();
   const [useCircleMarkers, setUseCircleMarkers] = useState(false);
 
   const handleLogout = () => {
@@ -155,6 +159,20 @@ export default function SettingsTabScreen() {
     );
   };
 
+  const handleAppearanceSelect = () => {
+    Alert.alert(
+      "Appearance",
+      "Automatic follows this phone: light by day and dark at night, if the phone is set that way.",
+      [
+        { text: "Automatic", onPress: () => setAppearance("auto") },
+        { text: "Light", onPress: () => setAppearance("light") },
+        { text: "Dark", onPress: () => setAppearance("dark") },
+        { text: "Cancel", style: "cancel" },
+      ],
+      { cancelable: true },
+    );
+  };
+
   const handleNavigationSelect = () => {
     Alert.alert(
       "Default Navigation",
@@ -177,25 +195,25 @@ export default function SettingsTabScreen() {
 
   return (
     <GradientBackground isBlack>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-          <Text style={{ color: "#FFFFFF", fontSize: 34, lineHeight: 41, fontWeight: "700", letterSpacing: 0.37, paddingHorizontal: 20, paddingTop: 12 }}>
+          <Text style={{ color: C.text, fontSize: 34, lineHeight: 41, fontWeight: "700", letterSpacing: 0.37, paddingHorizontal: 20, paddingTop: 12 }}>
             Settings
           </Text>
 
           {/* Who is signed in */}
           <Group>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 14 }}>
-              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#3A3A3C", alignItems: "center", justifyContent: "center" }}>
-                <Text style={{ color: "#FFFFFF", fontSize: 22, fontWeight: "600" }}>{initials}</Text>
+              <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.surface2, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ color: C.text, fontSize: 22, fontWeight: "600" }}>{initials}</Text>
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: "#FFFFFF", fontSize: 20, lineHeight: 25, fontWeight: "600", letterSpacing: 0.38 }} numberOfLines={1}>
+                <Text style={{ color: C.text, fontSize: 20, lineHeight: 25, fontWeight: "600", letterSpacing: 0.38 }} numberOfLines={1}>
                   {driverName || "Driver"}
                 </Text>
                 {!!driverId && (
-                  <Text style={{ color: LABEL, fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"] }}>
+                  <Text style={{ color: C.label, fontSize: 15, lineHeight: 20, fontVariant: ["tabular-nums"] }}>
                     Driver ID {String(driverId).padStart(4, "0")}
                   </Text>
                 )}
@@ -214,6 +232,10 @@ export default function SettingsTabScreen() {
               value={distanceUnit === "km" ? "Kilometers" : "Miles"}
               onPress={handleDistanceUnitSelect}
             />
+          </Group>
+
+          <Group title="Display">
+            <SettingRow label="Appearance" value={appearanceLabels[appearance]} onPress={handleAppearanceSelect} />
           </Group>
 
           <Group title="Reminders" footer={Platform.OS === "web" ? undefined : "Opens this phone's settings, where notifications are turned on or off."}>

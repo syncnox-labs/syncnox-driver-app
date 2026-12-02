@@ -1,3 +1,8 @@
+'use no memo';
+// ^ Colors here come from the live palette (C), which the React Compiler cannot see.
+//   Without this line the screen would keep its old colors after a light or dark change.
+import { useScheme } from '@/hooks/useScheme';
+import { C } from '@/constants/theme';
 import React, { useState } from "react";
 import {
   View,
@@ -14,7 +19,6 @@ import { useAuthStore } from "@/store/auth.store";
 import SyncnoxMark from "@/components/SyncnoxMark";
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
-const G = '#30D158';
 
 // ─── Logo Mark ────────────────────────────────────────────────────────────────
 function LogoMark() {
@@ -100,19 +104,14 @@ function UnderlineKeyInput({
                 return (
                   <View
                     key={index}
-                    className={`w-[22px] h-11 items-center justify-center border-b-2 ${
-                      isCurrent
-                        ? "border-brand-green"
-                        : isFilled
-                        ? "border-white"
-                        : "border-white/25"
-                    }`}
+                    className="w-[22px] h-11 items-center justify-center border-b-2"
+                    style={{ borderBottomColor: isCurrent || isFilled ? C.text : C.muted }}
                   >
-                    <Text className="text-white text-[22px] font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
+                    <Text className="text-[22px] font-semibold" style={{ color: C.text, fontVariant: ["tabular-nums"] }}>
                       {char || ""}
                     </Text>
                     {isCurrent && (
-                      <View className="absolute h-4 w-[2px] bg-brand-green rounded-full" />
+                      <View className="absolute h-5 w-[2px] rounded-full" style={{ backgroundColor: C.text }} />
                     )}
                   </View>
                 );
@@ -127,6 +126,7 @@ function UnderlineKeyInput({
 }
 
 export default function LoginScreen() {
+  useScheme();
   const { login, setCode, code } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -151,8 +151,8 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <StatusBar barStyle="light-content" />
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <ScrollView
@@ -171,7 +171,7 @@ export default function LoginScreen() {
                     fontSize: 28,
                     lineHeight: 34,
                     fontWeight: '700',
-                    color: '#FFFFFF',
+                    color: C.text,
                     letterSpacing: 0.36,
                     textAlign: 'center',
                     marginBottom: 10,
@@ -179,7 +179,7 @@ export default function LoginScreen() {
                 >
                   Enter your activation key
                 </Text>
-                <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: '#98989F', textAlign: 'center' }}>
+                <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.label, textAlign: 'center' }}>
                   12 characters, from your dispatcher. You only do this once on this phone.
                 </Text>
               </View>
@@ -191,7 +191,7 @@ export default function LoginScreen() {
 
                 {/* Error */}
                 {!!error && (
-                  <Text style={{ fontSize: 15, color: '#FF453A', marginBottom: 12, textAlign: 'center' }}>
+                  <Text style={{ fontSize: 15, color: C.red, marginBottom: 12, textAlign: 'center' }}>
                     {error}
                   </Text>
                 )}
@@ -207,7 +207,7 @@ export default function LoginScreen() {
                     height: 50,
                     borderRadius: 14,
                     marginTop: 12,
-                    backgroundColor: loading || !code.trim() ? '#1C1C1E' : '#FFFFFF',
+                    backgroundColor: loading || !code.trim() ? C.fill : C.text,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -217,7 +217,7 @@ export default function LoginScreen() {
                       fontSize: 17,
                       lineHeight: 22,
                       fontWeight: '600',
-                      color: loading || !code.trim() ? '#636366' : '#000000',
+                      color: loading || !code.trim() ? C.muted : C.onPrimary,
                       letterSpacing: -0.41,
                     }}
                   >
@@ -230,7 +230,7 @@ export default function LoginScreen() {
             {/* ── Footer (Centered) ── */}
             <View style={{ paddingBottom: 16, width: '100%', gap: 16, alignItems: 'center' }}>
                             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-                <Text style={{ fontSize: 13, lineHeight: 18, color: '#98989F', textAlign: 'center' }}>
+                <Text style={{ fontSize: 13, lineHeight: 18, color: C.label, textAlign: 'center' }}>
                   No key? Ask your dispatcher to send you one.
                 </Text>
               </View>

@@ -24,7 +24,7 @@
   padding: 10px 16px;
   border: 0;
   border-radius: 10px;
-  background: #30D158;
+  background: #fff;
   color: #000;
   font: inherit;
   font-weight: 600;
@@ -33,3 +33,11 @@
 .syncnox-alert button[data-style="cancel"] { background: #3A3A3C; color: #fff; }
 .syncnox-alert button[data-style="destructive"] { background: #FF453A; color: #fff; }
 .syncnox-alert button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* Light look: set by the app on <html data-theme="light">. */
+[data-theme="light"] .syncnox-alert { border-color: #D1D1D6; background: #FFFFFF; color: #000; box-shadow: 0 16px 48px #0003; }
+[data-theme="light"] .syncnox-alert::backdrop { background: #0006; }
+[data-theme="light"] .syncnox-alert button { background: #000; color: #fff; }
+[data-theme="light"] .syncnox-alert button[data-style="cancel"] { background: #E5E5EA; color: #000; }
+[data-theme="light"] .syncnox-alert button[data-style="destructive"] { background: #D70015; color: #fff; }
+[data-theme="light"] .syncnox-alert button:focus-visible { outline-color: #000; }
