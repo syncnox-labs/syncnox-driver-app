@@ -419,21 +419,25 @@ export default function StopDetailScreen() {
 
           {/* ─── Quick Actions (pending only) ─── */}
           {!isDone && (
-            <View style={{ marginHorizontal: 16, marginTop: 16, flexDirection: 'row', gap: 10 }}>
+            <View style={{ marginHorizontal: 16, marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {/* Navigate */}
-              <NavigateButton onPress={handleNavigate} style={{ flex: 1 }} />
+              <NavigateButton onPress={handleNavigate} style={{ flexGrow: 1, flexShrink: 1, minWidth: '45%' }} />
 
               {/* Complete */}
               <TouchableOpacity
                 onPress={() => handleStatusUpdate(stop.id, 'completed')}
                 disabled={isSubmitting}
                 style={{
-                  flex: 1,
+                  flexGrow: 1,
+                  flexShrink: 1,
+                  minWidth: '45%',
+                  minHeight: 50,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 7,
-                  paddingVertical: 14,
+                  paddingVertical: 10,
+                  paddingHorizontal: 12,
                   borderRadius: 14,
                   backgroundColor: C.greenTint,
                   borderWidth: 0.5,
@@ -447,7 +451,7 @@ export default function StopDetailScreen() {
                 ) : (
                   <>
                     <Ionicons name="checkmark-circle" size={17} color={C.green} />
-                    <Text style={{ color: C.green, fontSize: 14, fontWeight: '700' }}>Complete</Text>
+                    <Text style={{ color: C.green, fontSize: 16, lineHeight: 21, fontWeight: '600', flexShrink: 1, textAlign: 'center' }}>Complete</Text>
                   </>
                 )}
               </TouchableOpacity>

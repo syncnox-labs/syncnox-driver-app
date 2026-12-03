@@ -2,7 +2,7 @@
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { useScheme } from '@/hooks/useScheme';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import React, { useEffect } from 'react';
 import {
   View,
@@ -117,7 +117,7 @@ export default function TimelineScreen() {
         {/* ── Header: date, title, and one honest line. A no-show is counted as a no-show, never as done. ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20 }}>
           <Text style={{ fontSize: 13, lineHeight: 18, color: C.label, textTransform: 'uppercase', letterSpacing: 0.4 }}>{dateLabel}</Text>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: C.text, letterSpacing: 0.37, lineHeight: 41 }}>
+          <Text style={{ ...TYPE.largeTitle, color: C.text }}>
             Activity
           </Text>
           {doneItems.length > 0 && (

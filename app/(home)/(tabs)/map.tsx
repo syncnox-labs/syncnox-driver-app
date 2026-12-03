@@ -2,7 +2,7 @@
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { useScheme } from '@/hooks/useScheme';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import { openNavigation } from '@/utils/navigation';
 import { Alert } from '@/utils/alert';
 import React, { useEffect, useState, useRef, useMemo } from "react";
@@ -11,7 +11,7 @@ import {
   View,
   Text,
   TouchableOpacity,
-  Dimensions,
+  useWindowDimensions,
   Platform,
   ActivityIndicator,
   FlatList,
@@ -40,9 +40,6 @@ import {
   isRouteMissed,
 } from "@/utils/shuttleRoute.utils";
 import { formatTime } from "../_components/homeScreen.utils";
-
-// In a browser the app is a phone-width column (see app/_layout.tsx), so cards must not use the full window.
-const width = Math.min(Dimensions.get("window").width, Platform.OS === "web" ? 480 : Infinity);
 
 // ─────────────────────────────────────────────
 // Pure teardrop map pin — extracted into its own
@@ -168,6 +165,9 @@ function getStopCoords(stop?: RouteStop | null): { latitude: number; longitude: 
 }
 
 export default function MapTabScreen() {
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+  // The web app uses a phone-width column even on desktop.
+  const width = Math.min(windowWidth, Platform.OS === "web" ? 480 : Infinity);
   const scheme = useScheme();
   const viewedRoute = useRouteStore(selectViewedRoute);
   const allRoutes = useRouteStore((s) => s.allRoutes);
@@ -541,6 +541,9 @@ export default function MapTabScreen() {
     ].filter(Boolean).join(" · ");
     const canNavigate = hasCoords && (isTerminal || group.progress === "pending" || group.progress === "partial");
     const detailsLabel = isTerminal ? "Info" : isShuttle ? "Passengers" : "Details";
+    // Keep the arrows together and let Navigate take its own row when the labels need more room.
+    const navigateWidth = 45 + 66 * fontScale;
+    const detailsWidth = 16 + (detailsLabel === "Passengers" ? 86 : 58) * fontScale;
     const openDetails = () => {
       if (isTerminal) {
         Alert.alert(group.kind === "start" ? "Start Location" : "End Location", address);
@@ -573,11 +576,11 @@ export default function MapTabScreen() {
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-            <Text style={{ color: C.text, fontSize: 20, lineHeight: 25, fontWeight: "600", letterSpacing: 0.38, flex: 1 }} numberOfLines={1}>
+            <Text style={{ color: C.text, fontSize: 18, lineHeight: 23, fontWeight: "600", flex: 1 }} numberOfLines={2}>
               {title}
             </Text>
             {!!timeLine && (
-              <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, fontVariant: ["tabular-nums"] }}>{timeLine}</Text>
+              <Text style={{ ...TYPE.callout, color: C.text, fontVariant: ["tabular-nums"] }}>{timeLine}</Text>
             )}
           </View>
 
@@ -599,38 +602,45 @@ export default function MapTabScreen() {
             </View>
           )}
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 16 }}>
-            {canNavigate && <NavigateButton variant="primary" onPress={() => navigateToStop(rep)} style={{ flex: 1 }} />}
-            <TouchableOpacity
-              onPress={openDetails}
-              accessibilityRole="button"
-              style={{ flex: 1, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet }}
-              activeOpacity={0.7}
-            >
-              <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: canNavigate ? "400" : "600" }}>
-                {detailsLabel}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handlePrev}
-              disabled={safeSelectedIndex === 0}
-              accessibilityRole="button"
-              accessibilityLabel="Previous stop"
-              style={{ width: 44, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet, opacity: safeSelectedIndex === 0 ? 0.35 : 1 }}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="chevron-back" size={20} color={C.text} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleNext}
-              disabled={safeSelectedIndex === groups.length - 1}
-              accessibilityRole="button"
-              accessibilityLabel="Next stop"
-              style={{ width: 44, height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet, opacity: safeSelectedIndex === groups.length - 1 ? 0.35 : 1 }}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="chevron-forward" size={20} color={C.text} />
-            </TouchableOpacity>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 16 }}>
+            {canNavigate && (
+              <NavigateButton variant="primary" onPress={() => navigateToStop(rep)}
+                style={{ flexGrow: 1, flexShrink: 1, flexBasis: navigateWidth }} />
+            )}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, flexGrow: 1, flexShrink: 1, flexBasis: detailsWidth + 104 }}>
+              <TouchableOpacity
+                onPress={openDetails}
+                accessibilityRole="button"
+                style={{ flexGrow: 1, flexShrink: 1, flexBasis: detailsWidth, minHeight: 50, paddingHorizontal: 8, paddingVertical: 8, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet }}
+                activeOpacity={0.7}
+              >
+                <Text style={{ ...TYPE.action, color: C.text, textAlign: "center" }}>
+                  {detailsLabel}
+                </Text>
+              </TouchableOpacity>
+              <View style={{ flexDirection: "row", gap: 8, marginLeft: "auto" }}>
+                <TouchableOpacity
+                  onPress={handlePrev}
+                  disabled={safeSelectedIndex === 0}
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous stop"
+                  style={{ width: 44, minHeight: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet, opacity: safeSelectedIndex === 0 ? 0.35 : 1 }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="chevron-back" size={20} color={C.text} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleNext}
+                  disabled={safeSelectedIndex === groups.length - 1}
+                  accessibilityRole="button"
+                  accessibilityLabel="Next stop"
+                  style={{ width: 44, minHeight: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: quiet, opacity: safeSelectedIndex === groups.length - 1 ? 0.35 : 1 }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="chevron-forward" size={20} color={C.text} />
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         </View>
       </View>
@@ -697,13 +707,13 @@ export default function MapTabScreen() {
               paddingVertical: 10,
             }}
           >
-            <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: "600" }} numberOfLines={1}>
+            <Text style={{ ...TYPE.action, color: C.text }} numberOfLines={1}>
               {viewedRoute.name || `Route #${viewedRoute.route_id}`}
             </Text>
-            <Text style={{ color: C.label, fontSize: 13, lineHeight: 18, fontVariant: ["tabular-nums"] }} numberOfLines={1}>
+            <Text style={{ ...TYPE.footnote, color: C.label, fontVariant: ["tabular-nums"] }} numberOfLines={2}>
               {[
                 legLabel === "GO" ? "To work" : legLabel === "RETURN" ? "Return home" : legLabel,
-                `${completedCount} of ${jobStops.length} ${isShuttle ? "pickups and drop-offs" : "jobs"}`,
+                `${completedCount}/${jobStops.length} ${isShuttle ? "pickups and drop-offs" : "jobs"}`,
                 `${visitGroups.length} stops`,
               ].filter(Boolean).join(" · ")}
             </Text>
@@ -796,7 +806,7 @@ export default function MapTabScreen() {
         <View
           style={{
             position: "absolute",
-            bottom: 16,
+            bottom: 8,
             left: 0,
             right: 0,
             zIndex: 10,
@@ -808,6 +818,8 @@ export default function MapTabScreen() {
             renderItem={renderGroupSlide}
             keyExtractor={(item) => item.key}
             horizontal
+            // Keep shorter cards at the bottom of the carousel, below taller neighbors.
+            contentContainerStyle={{ alignItems: "flex-end" }}
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             onScroll={handleScroll}
@@ -818,47 +830,46 @@ export default function MapTabScreen() {
               index,
             })}
           />
-          {/* Pagination Dots */}
-          {groups.length > 1 && (
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "center",
-                alignItems: "center",
-                marginTop: 10,
-                gap: 5,
-              }}
-            >
-              {groups.map((g, i) => {
-                const isActive = i === safeSelectedIndex;
-                const dotColor = isActive
+          {/* Reserve the same space below the card even when there are no pagination dots. */}
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "center",
+              alignItems: "center",
+              height: 6,
+              marginTop: 6,
+              gap: 5,
+            }}
+          >
+            {groups.length > 1 && groups.map((g, i) => {
+              const isActive = i === safeSelectedIndex;
+              const dotColor = isActive
+                ? C.green
+                : g.progress === "completed"
                   ? C.green
-                  : g.progress === "completed"
-                    ? C.green
-                    : g.progress === "failed"
-                      ? C.red
-                      : g.progress === "partial"
-                        ? C.blue
-                        : C.label;
-                return (
-                  <TouchableOpacity
-                    key={g.key}
-                    onPress={() => zoomToGroup(g, i)}
-                    activeOpacity={0.7}
-                  >
-                    <View
-                      style={{
-                        width: isActive ? 18 : 6,
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: dotColor,
-                      }}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
+                  : g.progress === "failed"
+                    ? C.red
+                    : g.progress === "partial"
+                      ? C.blue
+                      : C.label;
+              return (
+                <TouchableOpacity
+                  key={g.key}
+                  onPress={() => zoomToGroup(g, i)}
+                  activeOpacity={0.7}
+                >
+                  <View
+                    style={{
+                      width: isActive ? 18 : 6,
+                      height: 6,
+                      borderRadius: 3,
+                      backgroundColor: dotColor,
+                    }}
+                  />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
       ) : (
         /* Empty State */

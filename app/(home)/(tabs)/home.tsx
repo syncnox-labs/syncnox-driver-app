@@ -2,7 +2,7 @@
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { useScheme } from '@/hooks/useScheme';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -218,24 +218,24 @@ function RouteCard({
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
-          <View style={{ flexShrink: 1 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+          <View>
             <Text style={{ fontSize: 13, lineHeight: 18, color: C.label, marginBottom: 0 }}>
               {isInProgress ? 'Planned start' : 'Starts'}
             </Text>
-            <Text style={{ fontSize: 40, lineHeight: 46, fontWeight: '700', color: C.text, letterSpacing: 0.2, fontVariant: ['tabular-nums'] }}>
+            <Text style={{ ...TYPE.largeTitle, color: C.text, fontVariant: ['tabular-nums'] }}>
               {startLabel}
             </Text>
           </View>
-          <View style={{ alignItems: 'flex-end', flexShrink: 0 }}>
-            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: C.text, letterSpacing: -0.41 }}>{dateLabel}</Text>
+          <View style={{ alignItems: 'flex-end', marginLeft: 'auto' }}>
+            <Text style={{ ...TYPE.action, color: C.text }}>{dateLabel}</Text>
             <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, fontVariant: ['tabular-nums'] }}>
               {endLabel ? `until ${endLabel}` : durationLabel !== '—' ? durationLabel : ''}
             </Text>
           </View>
         </View>
 
-        <Text style={{ fontSize: 17, lineHeight: 22, color: C.text, marginTop: 16, letterSpacing: -0.41 }} numberOfLines={1}>
+        <Text style={{ ...TYPE.callout, color: C.text, marginTop: 16 }}>
           {[
             isShuttle ? `${passengerCount} ${passengerCount === 1 ? 'passenger' : 'passengers'}` : `${totalActions} ${totalActions === 1 ? 'job' : 'jobs'}`,
             `${totalStops} ${totalStops === 1 ? 'stop' : 'stops'}`,
@@ -249,7 +249,7 @@ function RouteCard({
         {isInProgress && nextVisitLabel && (
           <View style={{ borderTopWidth: 0.5, borderTopColor: C.sep, paddingTop: 12, marginBottom: 14 }}>
             <Text style={{ fontSize: 13, lineHeight: 18, color: C.label }}>Next stop</Text>
-            <Text style={{ fontSize: 17, lineHeight: 22, color: C.text, letterSpacing: -0.41 }} numberOfLines={1}>{nextVisitLabel}</Text>
+            <Text style={{ ...TYPE.callout, color: C.text }} numberOfLines={2}>{nextVisitLabel}</Text>
           </View>
         )}
 
@@ -276,7 +276,9 @@ function RouteCard({
             disabled={startingRouteId !== null}
             activeOpacity={0.85}
             style={{
-              height: 50,
+              minHeight: 50,
+              paddingVertical: 10,
+              paddingHorizontal: 12,
               borderRadius: 14,
               backgroundColor: C.text,
               flexDirection: 'row',
@@ -289,10 +291,9 @@ function RouteCard({
             {isStarting && <ActivityIndicator size="small" color={C.onPrimary} />}
             <Text
               style={{
-                fontSize: 17,
-                lineHeight: 22,
-                fontWeight: '600',
-                letterSpacing: -0.41,
+                ...TYPE.action,
+                flexShrink: 1,
+                textAlign: 'center',
                 color: C.onPrimary,
               }}
             >
@@ -457,7 +458,7 @@ export default function RoutesScreen() {
           <Text style={{ fontSize: 13, lineHeight: 18, fontWeight: '600', color: C.label, letterSpacing: 0.4, textTransform: 'uppercase' }}>
             {dateLabel}
           </Text>
-          <Text accessibilityRole="header" style={{ fontSize: 34, lineHeight: 41, fontWeight: '700', color: C.text, letterSpacing: 0.37, marginBottom: 6 }}>
+          <Text accessibilityRole="header" style={{ ...TYPE.largeTitle, color: C.text, marginBottom: 6 }}>
             Routes
           </Text>
           {/* One line of progress instead of three tiles: the card below is the content. */}

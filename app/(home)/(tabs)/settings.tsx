@@ -2,7 +2,7 @@
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { useScheme } from '@/hooks/useScheme';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import { Alert } from '@/utils/alert';
 import React, { useState } from "react";
 import {
@@ -64,11 +64,10 @@ function SettingRow({ label, value, onPress, isDestructive = false }: SettingRow
     <View style={{ minHeight: 48, paddingHorizontal: 16, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 12 }}>
       <Text
         style={{
+          ...TYPE.callout,
           flex: isDestructive ? 1 : undefined,
+          flexShrink: 1,
           textAlign: isDestructive ? "center" : "left",
-          fontSize: 17,
-          lineHeight: 22,
-          letterSpacing: -0.41,
           color: isDestructive ? C.red : C.text,
         }}
       >
@@ -77,7 +76,7 @@ function SettingRow({ label, value, onPress, isDestructive = false }: SettingRow
       {!isDestructive && (
         <View style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
           {!!value && (
-            <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.label, flexShrink: 1, textAlign: "right" }} numberOfLines={1}>
+            <Text style={{ ...TYPE.subhead, color: C.label, flexShrink: 1, textAlign: "right" }} numberOfLines={2}>
               {value}
             </Text>
           )}
@@ -198,7 +197,7 @@ export default function SettingsTabScreen() {
       <StatusBar barStyle={C.statusBar} />
       <SafeAreaView className="flex-1" edges={["top"]}>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
-          <Text style={{ color: C.text, fontSize: 34, lineHeight: 41, fontWeight: "700", letterSpacing: 0.37, paddingHorizontal: 20, paddingTop: 12 }}>
+          <Text style={{ ...TYPE.largeTitle, color: C.text, paddingHorizontal: 20, paddingTop: 12 }}>
             Settings
           </Text>
 

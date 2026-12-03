@@ -3,7 +3,7 @@
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 
 export function NavigationIcon({ color, size = 14 }: { color?: string; size?: number }) {
   return <Ionicons name="navigate" size={size} color={color ?? C.text} accessible={false} />;
@@ -36,9 +36,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
+    gap: 6,
+    paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  label: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.41, flexShrink: 1, textAlign: 'center' },
+  label: { ...TYPE.action, flexShrink: 1, textAlign: 'center' },
 });

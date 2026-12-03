@@ -2,7 +2,7 @@
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { useScheme } from '@/hooks/useScheme';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import { Alert } from '@/utils/alert';
 import React, { useState } from 'react';
 import {
@@ -510,7 +510,7 @@ export default function DriverScreen() {
         {/* ── Header ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
           <Text style={{ fontSize: 15, color: C.label, marginBottom: 2 }}>Alex Rivera · DRV-4821</Text>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: C.text, letterSpacing: -1, lineHeight: 40, marginBottom: 16 }}>
+          <Text style={{ ...TYPE.largeTitle, color: C.text, marginBottom: 16 }}>
             Driver
           </Text>
 

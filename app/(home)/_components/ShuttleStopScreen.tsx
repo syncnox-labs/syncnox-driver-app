@@ -1,7 +1,7 @@
 'use no memo';
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import { openNavigation } from '@/utils/navigation';
 import { Alert } from '@/utils/alert';
 import React, { useMemo, useState } from 'react';
@@ -198,7 +198,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
             Not boarded yet. Record the pickup first.
           </Text>
         ) : (
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
             {(['completed', 'failed'] as Choice[]).map((c) => {
               const active = choice === c;
               // On a chosen answer the ink is fixed to what reads on that color, in both looks.
@@ -213,8 +213,12 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                   accessibilityState={{ selected: active, disabled: notStarted }}
                   accessibilityLabel={`${choiceLabel(c)}: ${p.name}`}
                   style={{
-                    flex: 1,
-                    height: 44,
+                    flexGrow: 1,
+                    flexShrink: 1,
+                    minWidth: '45%',
+                    minHeight: 48,
+                    paddingHorizontal: 10,
+                    paddingVertical: 8,
                     flexDirection: 'row',
                     gap: 6,
                     justifyContent: 'center',
@@ -226,7 +230,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                   }}
                 >
                   {active && <Ionicons name={c === 'completed' ? 'checkmark' : 'close'} size={17} color={ink} />}
-                  <Text style={{ color: ink, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: active ? '600' : '400' }}>
+                  <Text style={{ ...TYPE.action, color: ink, flexShrink: 1, textAlign: 'center', fontWeight: active ? '600' : '400' }}>
                     {choiceLabel(c)}
                   </Text>
                 </TouchableOpacity>
@@ -283,12 +287,12 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               {kindLabel} · {passengers.length} {passengers.length === 1 ? 'passenger' : 'passengers'}
             </Text>
             {!!first.planned_arrival_time && (
-              <Text style={{ color: C.text, fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: 0.37, fontVariant: ['tabular-nums'] }}>
+              <Text style={{ ...TYPE.largeTitle, color: C.text, fontVariant: ['tabular-nums'] }}>
                 {formatTime(first.planned_arrival_time)}
               </Text>
             )}
             {!!address && (
-              <Text style={{ color: C.text, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, marginTop: 6 }}>{address}</Text>
+              <Text style={{ ...TYPE.callout, color: C.text, marginTop: 6 }}>{address}</Text>
             )}
             {!!sharedWorkplace && (
               <Text style={{ color: C.label, fontSize: 15, lineHeight: 20, marginTop: 2 }}>Works at {sharedWorkplace}</Text>
@@ -361,12 +365,12 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
                 disabled={startingRouteId !== null}
                 activeOpacity={0.85}
                 accessibilityRole="button"
-                style={{ height: 50, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.text, opacity: startingRouteId !== null ? 0.6 : 1 }}
+                style={{ minHeight: 50, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.text, opacity: startingRouteId !== null ? 0.6 : 1 }}
               >
                 {startingRouteId !== null ? (
                   <ActivityIndicator size="small" color={C.onPrimary} />
                 ) : (
-                  <Text style={{ color: C.onPrimary, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600' }}>Start route</Text>
+                  <Text style={{ ...TYPE.action, color: C.onPrimary, textAlign: 'center' }}>Start route</Text>
                 )}
               </TouchableOpacity>
             </>
@@ -383,7 +387,9 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               activeOpacity={0.85}
               accessibilityRole="button"
               style={{
-                height: 50,
+                minHeight: 50,
+                paddingVertical: 10,
+                paddingHorizontal: 12,
                 borderRadius: 14,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -394,7 +400,7 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
               {isSubmitting ? (
                 <ActivityIndicator size="small" color={C.onPrimary} />
               ) : (
-                <Text style={{ color: changes.length === 0 ? C.muted : C.onPrimary, fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600' }}>
+                <Text style={{ ...TYPE.action, color: changes.length === 0 ? C.muted : C.onPrimary, textAlign: 'center' }}>
                   {confirmLabel}
                 </Text>
               )}

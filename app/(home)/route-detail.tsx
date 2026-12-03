@@ -2,7 +2,7 @@
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { useScheme } from '@/hooks/useScheme';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import { openNavigation } from '@/utils/navigation';
 import React, { useState } from 'react';
 import {
@@ -372,11 +372,11 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
 
   // Distance & time
   const distanceM = route.total_distance_meters ?? 0;
-  const distanceMi = formatDistance(distanceM, distanceUnit, true);
+  const distanceLabel = formatDistance(distanceM, distanceUnit).replace(/\.0 /, ' ').replace(' ', '\u00a0');
   const durSec = route.total_duration_seconds ?? 0;
   const durH = Math.floor(durSec / 3600);
   const durMin = Math.floor((durSec % 3600) / 60);
-  const durationLabel = durSec > 0 ? `${durH}h ${durMin}m` : '—';
+  const durationLabel = durSec > 0 ? `${durH}h\u00a0${durMin}m` : '—';
 
   function toggleSearch() {
     if (isSearchOpen) {
@@ -436,7 +436,7 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
 
         <View style={{ paddingHorizontal: 20, paddingTop: 4 }}>
           {/* ── Title block ── */}
-          <Text style={{ fontSize: 28, lineHeight: 34, fontWeight: '700', color: C.text, letterSpacing: 0.36 }} numberOfLines={2}>
+          <Text style={{ ...TYPE.title1, color: C.text }} numberOfLines={2}>
             {route.name ?? `Route #${route.route_id}`}
           </Text>
           {(route.leg || route.is_team_leader || route.vehicle) && (
@@ -481,13 +481,13 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
 
           {/* ── One line of facts and one thin bar, instead of four boxes ── */}
           <View style={{ marginTop: 16, marginBottom: 18 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 8 }}>
-              <Text style={{ fontSize: 15, lineHeight: 20, color: C.text, fontVariant: ['tabular-nums'], flex: 1 }} numberOfLines={1}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12, marginBottom: 8 }}>
+              <Text style={{ ...TYPE.subhead, color: C.text, fontVariant: ['tabular-nums'] }}>
                 {completedJobs} of {totalJobs} done
                 {notDoneJobs > 0 ? ` · ${notDoneJobs} not completed` : ''}
               </Text>
-              <Text style={{ fontSize: 15, lineHeight: 20, color: C.label, fontVariant: ['tabular-nums'], flexShrink: 0, marginLeft: 12 }} numberOfLines={1}>
-                {[`${totalStops} stops`, distanceM > 0 ? distanceMi : null, durSec > 0 ? durationLabel : null].filter(Boolean).join(' · ')}
+              <Text style={{ ...TYPE.subhead, color: C.label, fontVariant: ['tabular-nums'], flexShrink: 0, maxWidth: '100%' }}>
+                {[`${totalStops}\u00a0stops`, distanceM > 0 ? distanceLabel : null, durSec > 0 ? durationLabel : null].filter(Boolean).join(' ·\u00a0')}
               </Text>
             </View>
             <View
@@ -519,7 +519,9 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
               activeOpacity={0.85}
               accessibilityRole="button"
               style={{
-                height: 50,
+                minHeight: 50,
+                paddingVertical: 10,
+                paddingHorizontal: 12,
                 borderRadius: 14,
                 backgroundColor: C.text,
                 alignItems: 'center',
@@ -531,7 +533,7 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
               {isStarting ? (
                 <ActivityIndicator size="small" color={C.onPrimary} />
               ) : (
-                <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, fontWeight: '600', color: C.onPrimary }}>Start route</Text>
+                <Text style={{ ...TYPE.action, color: C.onPrimary, textAlign: 'center' }}>Start route</Text>
               )}
             </TouchableOpacity>
           ) : nextStop && !missed ? (

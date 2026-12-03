@@ -2,7 +2,7 @@
 // ^ Colors here come from the live palette (C), which the React Compiler cannot see.
 //   Without this line the screen would keep its old colors after a light or dark change.
 import { useScheme } from '@/hooks/useScheme';
-import { C } from '@/constants/theme';
+import { C, TYPE } from '@/constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -236,7 +236,7 @@ export default function CalendarScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* ── Header ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
-          <Text style={{ fontSize: 34, fontWeight: '700', color: C.text, letterSpacing: 0.37, lineHeight: 41 }}>
+          <Text style={{ ...TYPE.largeTitle, color: C.text }}>
             Calendar
           </Text>
         </View>
@@ -262,7 +262,7 @@ export default function CalendarScreen() {
                   accessibilityRole="button"
                   style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}
                 >
-                  <Text style={{ fontSize: 17, lineHeight: 22, letterSpacing: -0.41, color: C.text }}>Today</Text>
+                  <Text style={{ ...TYPE.callout, color: C.text }}>Today</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity onPress={prevWeek} activeOpacity={0.6} accessibilityRole="button" accessibilityLabel="Previous week"
@@ -296,7 +296,7 @@ export default function CalendarScreen() {
                     {DAYS[d.getDay()]}
                   </Text>
                   <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: isSelected ? C.text : 'transparent' }}>
-                    <Text style={{ fontSize: 20, lineHeight: 25, fontWeight: isSelected || isToday ? '600' : '400', color: isSelected ? C.onPrimary : isToday ? C.green : C.text, fontVariant: ['tabular-nums'] }}>
+                    <Text style={{ fontSize: 18, lineHeight: 23, fontWeight: isSelected || isToday ? '600' : '400', color: isSelected ? C.onPrimary : isToday ? C.green : C.text, fontVariant: ['tabular-nums'] }}>
                       {d.getDate()}
                     </Text>
                   </View>
@@ -610,13 +610,13 @@ export default function CalendarScreen() {
                   onPress={handleJumpToToday}
                   style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: C.fill, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text style={{ fontSize: 17, color: C.text }}>Today</Text>
+                  <Text style={{ ...TYPE.callout, color: C.text }}>Today</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setPickerVisible(false)}
                   style={{ flex: 1, height: 44, borderRadius: 12, backgroundColor: C.text, alignItems: 'center', justifyContent: 'center' }}
                 >
-                  <Text style={{ fontSize: 17, fontWeight: '600', color: C.onPrimary }}>Done</Text>
+                  <Text style={{ ...TYPE.action, color: C.onPrimary }}>Done</Text>
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>
