@@ -36,6 +36,12 @@ interface StopUpdateResponse {
   stops?: ServerStopResult[];
 }
 
+export function routeRevisionError(error: unknown): string | undefined {
+  const detail = (error as { response?: { data?: { detail?: { code?: string; message?: string } } } } | null)
+    ?.response?.data?.detail;
+  return detail?.code === 'driver_route_revised' ? detail.message : undefined;
+}
+
 interface RouteState {
   assignedRoute: AssignedRoute | null;  // active route (in_progress > acknowledged > pending)
   allRoutes: AssignedRoute[];           // every route (active + completed)
@@ -50,13 +56,13 @@ interface RouteState {
   fetchMyRoutes: (options?: { silent?: boolean }) => Promise<void>;
   selectRoute: (routeId: number | null) => void;
   acknowledgeRoute: (routeId?: number) => Promise<void>;
-  startRoute: (routeId: number) => Promise<void>;
+  startRoute: (routeId: number, revision?: string | null) => Promise<void>;
   updateStopStatus: (
     stopId: number,
     status: StopStatusInput,
-    options?: { routeId?: number; noShowScope?: NoShowScope },
+    options?: { routeId?: number; noShowScope?: NoShowScope; routeRevision?: string | null },
   ) => Promise<void>;
-  updateBatchStopStatus: (routeId: number, updates: StopUpdateInput[]) => Promise<void>;
+  updateBatchStopStatus: (routeId: number, updates: StopUpdateInput[], revision?: string | null) => Promise<void>;
   setDistanceUnit: (unit: DistanceUnit) => Promise<void>;
   clearRoute: () => void;
 }
@@ -263,10 +269,18 @@ export const useRouteStore = create<RouteState>((set, get) => ({
   },
 
   /** Starts a route; the server auto-checks-in a team leader riding their own booking. */
-  startRoute: async (routeId: number) => {
+  startRoute: async (routeId, revision) => {
     const activationCode = useAuthStore.getState().activationCode;
-    await apiClient.post(`/driver/routes/${routeId}/start`);
+    try {
+      await apiClient.post(`/driver/routes/${routeId}/start`, { route_revision: revision });
+    } catch (error) {
+      if (routeRevisionError(error) && useAuthStore.getState().activationCode === activationCode) {
+        await get().fetchMyRoutes({ silent: true });
+      }
+      throw error;
+    }
     if (useAuthStore.getState().activationCode !== activationCode) return;
+    if (revision && !get().allRoutes.some(route => route.route_id === routeId && route.route_revision === revision)) return;
     // Update immediately so a pending reminder is cancelled even if the refresh fails.
     set((state) => ({
       allRoutes: state.allRoutes.map((route) => route.route_id === routeId ? { ...route, assignment_status: 'in_progress' } : route),
@@ -282,35 +296,50 @@ export const useRouteStore = create<RouteState>((set, get) => ({
     const found = findStopInRoutes(get().allRoutes, stopId, options?.routeId);
     const routeId = options?.routeId ?? found?.route.route_id;
     if (routeId == null) throw new Error('Stop not found');
+    const activationCode = useAuthStore.getState().activationCode;
+    const revision = options?.routeRevision;
     try {
       const { data } = await apiClient.post<StopUpdateResponse>(`/driver/stops/${stopId}/status`, {
         status,
         no_show_scope: options?.noShowScope ?? 'this_leg',
+        route_revision: revision,
       });
+      if (useAuthStore.getState().activationCode !== activationCode) return;
+      if (revision && !get().allRoutes.some(route => route.route_id === routeId && route.route_revision === revision)) return;
       const allRoutes = applyStopResult(get().allRoutes, routeId, data);
       set({ allRoutes, assignedRoute: pickActive(allRoutes) });
       if (get().allRoutes.length > 1 && (options?.noShowScope === 'job' || status === 'pending')) {
         void get().fetchMyRoutes({ silent: true });
       }
-    } catch (e: any) {
+    } catch (e) {
+      if (routeRevisionError(e) && useAuthStore.getState().activationCode === activationCode) {
+        await get().fetchMyRoutes({ silent: true });
+      }
       console.error('updateStopStatus error:', e);
       throw e;
     }
   },
 
   /** Atomically update several stops of one route (e.g. everyone at a shared pickup). */
-  updateBatchStopStatus: async (routeId, updates) => {
+  updateBatchStopStatus: async (routeId, updates, revision) => {
+    const activationCode = useAuthStore.getState().activationCode;
     try {
       const { data } = await apiClient.post<StopUpdateResponse>('/driver/stops/batch-status', {
+        route_revision: revision,
         updates: updates.map((u) => ({
           stop_id: u.stopId,
           status: u.status,
           no_show_scope: u.noShowScope ?? 'this_leg',
         })),
       });
+      if (useAuthStore.getState().activationCode !== activationCode) return;
+      if (revision && !get().allRoutes.some(route => route.route_id === routeId && route.route_revision === revision)) return;
       const allRoutes = applyStopResult(get().allRoutes, routeId, data);
       set({ allRoutes, assignedRoute: pickActive(allRoutes) });
-    } catch (e: any) {
+    } catch (e) {
+      if (routeRevisionError(e) && useAuthStore.getState().activationCode === activationCode) {
+        await get().fetchMyRoutes({ silent: true });
+      }
       console.error('updateBatchStopStatus error:', e);
       throw e;
     }

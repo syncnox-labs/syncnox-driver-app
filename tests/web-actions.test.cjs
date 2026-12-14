@@ -75,14 +75,16 @@ test('starting a route supports cancel, escape, failed-request retry, and duplic
     '@/utils/alert': alerts,
     // This route has no date, so it is never a missed one; missed routes have their own test file.
     '@/utils/shuttleRoute.utils': { isRouteMissed: () => false },
-    '@/store/route.store': { useRouteStore: selector => selector({ startRoute: async () => {
+    '@/store/route.store': { routeRevisionError: () => undefined, useRouteStore: selector => selector({ startRoute: async (id, revision) => {
+      assert.equal(id, 42);
+      assert.equal(revision, 'shown-revision');
       requests++;
       if (fail) throw new Error('offline');
       await new Promise(done => { resolve = done; });
     } }) },
   });
   const { requestStart } = useStartRoute();
-  const route = { route_id: 42, assignment_status: 'pending', name: 'Test route' };
+  const route = { route_id: 42, route_revision: 'shown-revision', assignment_status: 'pending', name: 'Test route' };
   const current = () => alerts.useAlertStore.getState().alerts[0];
   requestStart(route);
   requestStart(route);

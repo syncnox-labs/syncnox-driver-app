@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Alert } from '@/utils/alert';
-import { useRouteStore } from '@/store/route.store';
+import { routeRevisionError, useRouteStore } from '@/store/route.store';
 import { AssignedRoute } from '@/types/route.types';
 import { isRouteMissed } from '@/utils/shuttleRoute.utils';
 
@@ -56,10 +56,10 @@ export function useStartRoute() {
             requestInFlight.current = true;
             setStartingRouteId(route.route_id);
             try {
-              await startRoute(route.route_id);
+              await startRoute(route.route_id, route.route_revision);
               onStarted?.();
-            } catch {
-              Alert.alert('Error', 'Could not start the route. Please try again.');
+            } catch (error) {
+              Alert.alert('Error', routeRevisionError(error) ?? 'Could not start the route. Please try again.');
             } finally {
               requestInFlight.current = false;
               setStartingRouteId(null);

@@ -20,7 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import GradientBackground from '@/components/ui/GradientBackground';
 import NavigateButton, { NavigationIcon } from '@/components/ui/NavigateButton';
-import { useRouteStore, findStopInRoutes } from '@/store/route.store';
+import { useRouteStore, findStopInRoutes, routeRevisionError } from '@/store/route.store';
 import { useAuthStore } from '@/store/auth.store';
 import { RouteStop } from '@/types/route.types';
 import { getStopKind } from '@/utils/shuttleRoute.utils';
@@ -202,7 +202,7 @@ export default function StopDetailScreen() {
       : [stop];
     return (
       <ShuttleStopScreen
-        key={groupStops.map((s) => s.id).join('-')}
+        key={`${found.route.route_revision ?? ''}-${groupStops.map((s) => s.id).join('-')}`}
         route={found.route}
         stops={groupStops.length ? groupStops : [stop]}
       />
@@ -241,10 +241,13 @@ export default function StopDetailScreen() {
           onPress: async () => {
             setIsSubmitting(true);
             try {
-              await updateStopStatus(id, newStatus, { routeId: found?.route.route_id });
+              await updateStopStatus(id, newStatus, {
+                routeId: found?.route.route_id,
+                routeRevision: found?.route.route_revision,
+              });
               router.back();
-            } catch {
-              Alert.alert('Error', 'Failed to update stop status. Please try again.');
+            } catch (error) {
+              Alert.alert('Error', routeRevisionError(error) ?? 'Failed to update stop status. Please try again.');
             } finally {
               setIsSubmitting(false);
             }

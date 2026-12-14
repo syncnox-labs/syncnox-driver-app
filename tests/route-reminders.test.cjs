@@ -207,12 +207,12 @@ test('web does not call native notification APIs', async () => {
   assert.equal(s.calls.channels.length, 0);
 });
 
-function routeStore(get) {
+function routeStore(get, post = async () => ({ data: {} })) {
   const auth = { activationCode: 'driver-seven', driverId: 7, setJobTemplate() {}, signedOut: 0, async logout() { auth.signedOut++; } };
   const { useRouteStore } = load('store/route.store.ts', {
     '@/store/auth.store': { useAuthStore: { getState: () => auth } },
     '@/utils/alert': { Alert: { alert() {} } },
-    '@/config/apiClient': { apiClient: { get, post: async () => ({ data: {} }) } },
+    '@/config/apiClient': { apiClient: { get, post } },
     '@/utils/shuttleRoute.utils': { isStopFinished: () => false },
   });
   return { store: useRouteStore, auth };
@@ -263,6 +263,48 @@ test('starting a route updates its status even if the following refresh is offli
   await store.getState().startRoute(42);
   assert.equal(store.getState().allRoutes[0].assignment_status, 'in_progress');
   assert.equal(store.getState().assignedRoute.assignment_status, 'in_progress');
+});
+
+test('driver actions send the revision under review and refresh without replaying a stale action', async () => {
+  const current = { ...route(42, undefined, 'acknowledged'), route_revision: 'current-trip' };
+  const apiError = { response: { status: 409, data: { detail: {
+    code: 'driver_route_revised', message: 'The trip changed.',
+  } } } };
+  let refreshes = 0;
+  const requests = [];
+  const { store } = routeStore(async () => {
+    refreshes++;
+    return { data: { routes: [current] } };
+  }, async (path, body) => {
+    requests.push([path, body.route_revision]);
+    throw apiError;
+  });
+  store.setState({ allRoutes: [current], assignedRoute: current, routesOwnerId: 7 });
+  const { startRoute, updateStopStatus, updateBatchStopStatus } = store.getState();
+  await assert.rejects(startRoute(42, 'old-trip'), error => error === apiError);
+  await assert.rejects(updateStopStatus(7, 'completed', { routeId: 42, routeRevision: 'old-trip' }), error => error === apiError);
+  await assert.rejects(updateBatchStopStatus(42, [{ stopId: 7, status: 'completed' }], 'old-trip'), error => error === apiError);
+  assert.equal(refreshes, 3);
+  assert.deepEqual(requests, [
+    ['/driver/routes/42/start', 'old-trip'],
+    ['/driver/stops/7/status', 'old-trip'],
+    ['/driver/stops/batch-status', 'old-trip'],
+  ]);
+  assert.equal(store.getState().assignedRoute.assignment_status, 'acknowledged');
+});
+
+test('a delayed start response cannot overwrite a trip the driver already refreshed', async () => {
+  let respond;
+  const { store } = routeStore(async () => ({ data: { routes: [] } }),
+    () => new Promise(resolve => { respond = resolve; }));
+  const previous = { ...route(42, undefined, 'acknowledged'), route_revision: 'before-reset' };
+  const current = { ...previous, route_revision: 'after-reset' };
+  store.setState({ allRoutes: [previous], assignedRoute: previous, routesOwnerId: 7 });
+  const starting = store.getState().startRoute(42, previous.route_revision);
+  store.setState({ allRoutes: [current], assignedRoute: current });
+  respond({ data: { assignment_status: 'in_progress' } });
+  await starting;
+  assert.equal(store.getState().assignedRoute, current);
 });
 
 function reminderHook(overrides = {}) {

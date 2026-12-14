@@ -19,7 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import GradientBackground from '@/components/ui/GradientBackground';
 import NavigateButton from '@/components/ui/NavigateButton';
-import { useRouteStore } from '@/store/route.store';
+import { routeRevisionError, useRouteStore } from '@/store/route.store';
 import { useStartRoute } from '@/hooks/useStartRoute';
 import { AssignedRoute, RouteStop, StopProgress } from '@/types/route.types';
 import {
@@ -102,11 +102,12 @@ export default function ShuttleStopScreen({ route, stops }: Props) {
       await updateBatchStopStatus(
         route.route_id,
         changes.map((p) => ({ stopId: p.stopId, status: draft[p.stopId], noShowScope: 'this_leg' })),
+        route.route_revision,
       );
       router.back();
     } catch (e: any) {
       // The server says why (for example, the route was changed by the dispatcher). Show that, not a guess.
-      const reason = typeof e?.response?.data?.detail === 'string' ? e.response.data.detail : null;
+      const reason = routeRevisionError(e) ?? (typeof e?.response?.data?.detail === 'string' ? e.response.data.detail : null);
       const offline = !e?.response;
       Alert.alert(
         'Not saved',
