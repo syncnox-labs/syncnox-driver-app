@@ -6,6 +6,7 @@ import { Stack } from "expo-router";
 import { useEffect } from "react";
 import { useAuthStore } from "@/store/auth.store";
 import { useRouteReminders } from "@/hooks/useRouteReminders";
+import { useRouteTracking } from "@/hooks/useRouteTracking";
 import { View, StatusBar, LogBox } from "react-native";
 
 /** True in a browser. Checked without Platform so the layout also loads in the test harness. */
@@ -45,6 +46,7 @@ function paperTheme(scheme: "light" | "dark") {
  */
 export default function RootLayout() {
   useRouteReminders();
+  useRouteTracking();
   const scheme = useScheme();
   const syncnoxTheme = paperTheme(scheme);
 

@@ -19,6 +19,7 @@ import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { useAuthStore } from '@/store/auth.store';
 import { useRouteStore } from '@/store/route.store';
 import { useStartRoute } from '@/hooks/useStartRoute';
+import TrackingBanner from '@/components/ui/TrackingBanner';
 import { AssignedRoute } from '@/types/route.types';
 import { formatDistance } from '@/utils/distance.utils';
 import { formatTime } from '../_components/homeScreen.utils';
@@ -516,6 +517,7 @@ export default function RoutesScreen() {
               <RefreshControl refreshing={isLoading} onRefresh={fetchMyRoutes} tintColor={C.green} colors={[C.green]} />
             }
           >
+            {tab === 'active' && <TrackingBanner />}
             {displayed.length === 0 ? (
               <EmptyTab tab={tab} />
             ) : (

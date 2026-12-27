@@ -22,6 +22,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useRouteStore } from '@/store/route.store';
 import { useAuthStore } from '@/store/auth.store';
 import { useStartRoute } from '@/hooks/useStartRoute';
+import TrackingBanner from '@/components/ui/TrackingBanner';
 import NavigateButton, { NavigationIcon } from '@/components/ui/NavigateButton';
 import { formatDistance } from '@/utils/distance.utils';
 import { filterRouteStopGroups } from '@/utils/routeSearch.utils';
@@ -583,6 +584,7 @@ function RouteDetailContent({ routeId }: { routeId?: string }) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
         >
+          {route.assignment_status === 'in_progress' && <TrackingBanner />}
           <Text accessibilityLiveRegion="polite" style={{ fontSize: 13, lineHeight: 18, color: C.label, marginBottom: 7, paddingLeft: 16, fontVariant: ['tabular-nums'] }}>
             {isFiltering ? `${matchingStops} OF ${totalStops} STOPS MATCH` : 'STOPS'}
           </Text>
