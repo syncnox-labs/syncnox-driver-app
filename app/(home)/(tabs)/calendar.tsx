@@ -18,6 +18,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { useAuthStore } from '@/store/auth.store';
 import { useRouteStore } from '@/store/route.store';
 import { formatDistance } from '@/utils/distance.utils';
+import { isServiceDateInMonth } from '@/utils/serviceDate.utils';
 import {
   getRouteLegLabel,
   groupRouteStops,
@@ -186,17 +187,9 @@ export default function CalendarScreen() {
 
   const monthHasRoute = (mIdx: number) => {
     if (allRoutes && allRoutes.length > 0) {
-      return allRoutes.some((r) => {
-        if (!r.scheduled_date) return false;
-        const dt = new Date(r.scheduled_date);
-        return dt.getFullYear() === pickerYear && dt.getMonth() === mIdx;
-      });
+      return allRoutes.some((r) => isServiceDateInMonth(r.scheduled_date, pickerYear, mIdx));
     }
-    if (assignedRoute?.scheduled_date) {
-      const dt = new Date(assignedRoute.scheduled_date);
-      return dt.getFullYear() === pickerYear && dt.getMonth() === mIdx;
-    }
-    return false;
+    return isServiceDateInMonth(assignedRoute?.scheduled_date, pickerYear, mIdx);
   };
 
   // Source route list (allRoutes, falling back to assignedRoute)
@@ -232,7 +225,7 @@ export default function CalendarScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <StatusBar barStyle={C.statusBar} backgroundColor="transparent" translucent />
+      <StatusBar barStyle={C.statusBar} />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         {/* ── Header ── */}
         <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>

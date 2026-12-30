@@ -22,6 +22,7 @@ import { useStartRoute } from '@/hooks/useStartRoute';
 import TrackingBanner from '@/components/ui/TrackingBanner';
 import { AssignedRoute } from '@/types/route.types';
 import { formatDistance } from '@/utils/distance.utils';
+import { formatServiceDate } from '@/utils/serviceDate.utils';
 import { formatTime } from '../_components/homeScreen.utils';
 import {
   getRouteLegLabel,
@@ -173,9 +174,7 @@ function RouteCard({
   const durationLabel = durSec > 0 ? `${durH}h ${durMin}m` : '—';
 
   // Date label
-  const dateLabel = route.scheduled_date
-    ? new Date(route.scheduled_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-    : 'Today';
+  const dateLabel = formatServiceDate(route.scheduled_date) ?? 'Today';
 
   const routeName = route.name ?? `Route #${route.route_id}`;
   const legLabel = getRouteLegLabel(route);
